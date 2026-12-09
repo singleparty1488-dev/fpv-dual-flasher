@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Аэродром прошивок: архитектура FPV Dual Flasher</title>
+<style>
+:root{--bg:#fff8ec;--tx:#1d1a2f;--mt:#6b6786;--cd:#ffffff;--ln:#1d1a2f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16132a;--tx:#fdf6e3;--mt:#a9a4c8;--cd:#221e3d;--ln:#fdf6e3}}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:14px;max-width:900px;margin:auto}
+h1{font-size:26px;line-height:1.1;margin:6px 0}
+h2{font-size:18px;margin:26px 0 8px}
+.sub{color:var(--mt);margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{border:3px solid var(--ln);border-radius:18px;padding:10px;background:var(--c);color:#1d1a2f;cursor:pointer;box-shadow:4px 4px 0 var(--ln);text-align:left;font:inherit;transition:transform .1s}
+.card:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ln)}
+.card .e{font-size:34px;display:block}
+.card b{display:block;font-size:15px}
+.card small{opacity:.8}
+.card.on{outline:4px dashed var(--ln);outline-offset:2px}
+#info{border:3px solid var(--ln);border-radius:18px;background:var(--cd);padding:12px;margin-top:12px;box-shadow:4px 4px 0 var(--ln);min-height:120px}
+#info h3{margin:0 0 4px;font-size:17px}
+.tag{display:inline-block;border:2px solid var(--ln);border-radius:20px;padding:1px 9px;font-size:12px;margin:3px 3px 0 0;background:#ffe27a;color:#1d1a2f}
+.rule{margin-top:8px;padding:8px;border-radius:12px;background:#ffd6d6;color:#3a1010;font-size:13.5px}
+.seg{display:flex;gap:6px;margin:8px 0}
+.seg button,.go{border:3px solid var(--ln);border-radius:14px;background:var(--cd);color:var(--tx);padding:9px 12px;font:inherit;font-weight:700;cursor:pointer;flex:1}
+.seg button.on{background:#7be0a4;color:#1d1a2f}
+.go{background:#ff6b9d;color:#1d1a2f;width:100%;box-shadow:3px 3px 0 var(--ln)}
+.lane{border:3px solid var(--ln);border-radius:14px;background:var(--cd);padding:8px 10px;margin:8px 0;position:relative;overflow:hidden}
+.lane .t{font-size:13px;font-weight:700}
+.track{height:34px;position:relative;margin-top:4px;background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(128,128,128,.35) 18px 30px);border-radius:8px}
+.plane{position:absolute;top:2px;left:0;font-size:26px;transition:left .15s linear;line-height:30px}
+.pct{font-size:12px;color:var(--mt)}
+.gate{text-align:center;font-weight:700;padding:6px;border-radius:12px;background:#ffe27a;color:#1d1a2f;border:3px solid var(--ln);margin:6px 0}
+.stations{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.stn{border:3px solid var(--ln);border-radius:12px;padding:4px 8px;font-size:12.5px;font-weight:700;background:var(--cd)}
+.stn.ok{background:#7be0a4;color:#1d1a2f}.stn.bad{background:#ff8a8a;color:#1d1a2f}.stn.act{background:#ffe27a;color:#1d1a2f}
+.arrow{color:var(--mt)}
+pre{border:3px solid var(--ln);border-radius:14px;background:var(--cd);padding:10px;overflow-x:auto;font-size:12.5px;margin:6px 0}
+</style>
+</head>
+<body>
+<h1>✈️ Аэродром прошивок</h1>
+<p class="sub">FPV Dual Flasher как маленький аэродром: у каждого своя роль. Нажимай на карточки.</p>
+
+<div class="grid" id="cards"></div>
+<div id="info"><h3>👆 Выбери героя</h3><p class="sub">Тут появится, что он делает, на чём работает и какое у него главное правило.</p></div>
+
+<h2>🛬 Две взлётные полосы</h2>
+<p class="sub">Главная фишка проекта. Переключай схему подключения и жми «Старт».</p>
+<div class="seg" id="modeSeg">
+  <button data-m="two" class="on">Два канала</button>
+  <button data-m="one">ESC через FC</button>
+</div>
+<div id="gate" class="gate"></div>
+<div class="lane"><div class="t">🛩️ Полоса A: полётный контроллер (FC)</div><div class="track"><span class="plane" id="p1">🛩️</span></div><div class="pct" id="t1">ждёт</div></div>
+<div class="lane"><div class="t">🚁 Полоса B: регуляторы (ESC)</div><div class="track"><span class="plane" id="p2">🚁</span></div><div class="pct" id="t2">ждёт</div></div>
+<button class="go" id="go">Старт</button>
+<p class="sub">Демо-анимация. Реальной прошивки здесь нет.</p>
+
+<h2>🚦 Путь одной прошивки</h2>
+<p class="sub">Каждая сессия едет по своей ветке. Авария одной не останавливает другую.</p>
+<div class="stations" id="stn"></div>
+<div class="seg"><button id="okBtn">Всё хорошо</button><button id="badBtn">Авария</button></div>
+
+<h2>📦 Папки проекта</h2>
+<pre>fpv-dual-flasher/
+├─ core/            🧠 сессии, состояния, журнал
+├─ device-manager/  🧑‍✈️ порты и замки
+├─ flasher-fc/      🧑‍🔧 Betaflight (MSP, DFU)
+├─ flasher-esc/     🔧 драйверы: BLHeli_S, Bluejay, AM32
+├─ firmware-manager/📦 склад прошивок и проверка
+├─ diagnostics/     🩺 доктор USB
+├─ mock/            🎭 тренажёр без железа
+└─ ui/              🎨 React + Tailwind</pre>
+<p class="sub">Каждый механик работает в своём Web Worker: интерфейс не зависает, а ошибки не перетекают из одного в другой.</p>
+
+<script>
+var C=[
+{c:'#ffb3c7',e:'🧑‍✈️',n:'Диспетчер',s:'Device Manager',d:'Видит все порты, выдаёт каждому механику свой и следит, чтобы никто не полез на чужую полосу.',t:['Web Serial','WebUSB','VID/PID'],r:'Один физический порт может принадлежать только одной сессии.'},
+{c:'#ffe27a',e:'📦',n:'Склад',s:'Firmware Manager',d:'Хранит прошивки только из официальных источников, проверяет формат и контрольные суммы, показывает дату и источник.',t:['IndexedDB','checksum','локальный файл'],r:'Никаких случайных прошивок с неизвестных серверов.'},
+{c:'#9fe3ff',e:'🧑‍🔧',n:'Механик FC',s:'Betaflight Flasher',d:'Опознаёт плату, предлагает бэкап настроек, прошивает по USB Serial или через DFU и проверяет результат.',t:['MSP','DFU','Betaflight'],r:'Не пишет MSP с нуля: берёт проверенный код Betaflight (GPL-3.0).'},
+{c:'#b9f0b0',e:'🔧',n:'Механик ESC',s:'ESC Flasher',d:'Для каждой родины свой драйвер: определить, прочитать, выбрать файл, записать, проверить.',t:['4-way','BLHeli_S','Bluejay','AM32'],r:'Поддержку родины заявляем только после проверки реального протокола.'},
+{c:'#d9c2ff',e:'⚙️',n:'Двигатель Dual',s:'Dual Flash Engine',d:'Запускает две независимые сессии одновременно, у каждой своё состояние, прогресс и журнал.',t:['Web Workers','FlashSession','state machine'],r:'Параллельно только при двух разных каналах. ESC через FC идёт после FC.'},
+{c:'#ffc9a0',e:'🩺',n:'Доктор USB',s:'Diagnostics',d:'Объясняет, почему устройство не видно: хаб, кабель, занятый порт, нет разрешения, не тот режим загрузчика.',t:['диагностика','подсказки'],r:'Не выдумывает причину драйвера Windows, если браузер её не знает.'},
+{c:'#c7f0d8',e:'🎭',n:'Тренажёр',s:'Mock Mode',d:'Два виртуальных устройства для проверки без железа: ошибки, отключения, занятый порт.',t:['тесты','симуляция'],r:'Честно подписан «MOCK» и никогда не выдаёт себя за настоящую прошивку.'},
+{c:'#ffd0f0',e:'🎨',n:'Пульт',s:'UI',d:'Две панели (FC и ESC), независимые индикаторы, журналы, история и вкладка диагностики.',t:['React','Tailwind','PWA'],r:'Прогресс показываем только настоящий, без накрутки процентов.'}
+];
+var cards=document.getElementById('cards'),info=document.getElementById('info');
+C.forEach(function(x,i){var b=document.createElement('button');b.className='card';b.style.setProperty('--c',x.c);
+ b.innerHTML='<span class="e">'+x.e+'</span><b>'+x.n+'</b><small>'+x.s+'</small>';
+ b.onclick=function(){document.querySelectorAll('.card').forEach(function(k){k.classList.remove('on')});b.classList.add('on');
+  info.innerHTML='<h3>'+x.e+' '+x.n+' · '+x.s+'</h3><p style="margin:4px 0">'+x.d+'</p>'+x.t.map(function(t){return '<span class="tag">'+t+'</span>'}).join('')+'<div class="rule">⚠️ Главное правило: '+x.r+'</div>'};
+ cards.appendChild(b)});
+
+var mode='two',timer=null;
+function setGate(){document.getElementById('gate').textContent=mode==='two'?'🔓 Два порта: можно лететь одновременно':'🔒 Один порт на двоих: сначала FC, потом ESC'}
+setGate();
+document.querySelectorAll('#modeSeg button').forEach(function(b){b.onclick=function(){if(timer)return;mode=b.dataset.m;document.querySelectorAll('#modeSeg button').forEach(function(x){x.classList.toggle('on',x===b)});setGate();reset()}});
+function reset(){[1,2].forEach(function(i){document.getElementById('p'+i).style.left='0';document.getElementById('t'+i).textContent='ждёт'})}
+function pos(i,p){var tr=document.getElementById('p'+i).parentNode;document.getElementById('p'+i).style.left=(p/100)*(tr.clientWidth-30)+'px';document.getElementById('t'+i).textContent=p>=100?'готово ✅':Math.round(p)+'%'}
+document.getElementById('go').onclick=function(){
+ if(timer)return;reset();var a=0,b=0,btn=this;btn.disabled=true;
+ timer=setInterval(function(){
+  a=Math.min(100,a+1.4);
+  if(mode==='two'){b=Math.min(100,b+1.1)}else if(a>=100){b=Math.min(100,b+1.1)}else{document.getElementById('t2').textContent='ждёт порт 🔒'}
+  pos(1,a);if(mode==='two'||a>=100)pos(2,b);
+  if(a>=100&&b>=100){clearInterval(timer);timer=null;btn.disabled=false}
+ },50)};
+
+var S=['IDLE','CONNECTING','CONNECTED','PREPARING','FLASHING','VERIFYING','COMPLETED'],st=document.getElementById('stn');
+function draw(n,end){st.innerHTML='';S.forEach(function(s,i){if(i)st.insertAdjacentHTML('beforeend','<span class="arrow">→</span>');
+ var cls=i<n?'ok':(i===n?'act':'');if(end==='bad'&&i===n)cls='bad';if(end==='ok'&&i<=n)cls='ok';
+ st.insertAdjacentHTML('beforeend','<span class="stn '+cls+'">'+(end==='bad'&&i===n?'FAILED ❌':s)+'</span>')})}
+draw(0);
+var sim=null;
+function play(end){clearInterval(sim);var n=0;draw(0);sim=setInterval(function(){n++;if(end==='bad'&&n===4){draw(4,'bad');clearInterval(sim);return}
+ if(n>=6){draw(6,'ok');clearInterval(sim);return}draw(n)},550)}
+document.getElementById('okBtn').onclick=function(){play('ok')};
+document.getElementById('badBtn').onclick=function(){play('bad')};
+</script>
+</body>
+</html>
