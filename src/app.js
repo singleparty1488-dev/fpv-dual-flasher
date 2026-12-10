@@ -623,7 +623,14 @@ if ($("escDetectBtn")) {
     const button = $("escDetectBtn");
     button.disabled = true;
     if ($("escExitBtn")) $("escExitBtn").disabled = true;
+    if ($("escMemoryReadBtn")) {
+      $("escMemoryReadBtn").disabled = true;
+    }
 
+    if ($("escMemoryResult")) {
+      $("escMemoryResult").textContent =
+        "Повторное обнаружение ESC...";
+    }
     message("escResult", "Переключаю FC в режим 4-Way...", "note");
 
     try {
