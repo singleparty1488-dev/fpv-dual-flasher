@@ -575,7 +575,9 @@ if ($("detectBtn")) {
       );
 
       if ($("closeBtn")) $("closeBtn").disabled = false;
-
+if (isBetaflight && $("escDetectBtn")) {
+  $("escDetectBtn").disabled = false;
+}
     } catch (error) {
       message(
         "detectResult",
