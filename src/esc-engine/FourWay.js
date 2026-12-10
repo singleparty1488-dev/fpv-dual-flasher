@@ -467,7 +467,47 @@ export default class FourWay {
 
     return response.params;
   }
+  async readMemoryRange(readMethod, address, length) {
+    this.ensureInitialized();
 
+    if (!["readFlash", "readEeprom"].includes(readMethod)) {
+      throw new Error("Неизвестный тип памяти ESC.");
+    }
+
+    if (
+      !Number.isInteger(address) ||
+      !Number.isInteger(length) ||
+      address < 0 ||
+      length < 1 ||
+      address + length > 0x10000 ||
+      length > 4096
+    ) {
+      throw new Error("Некорректный диапазон чтения памяти ESC.");
+    }
+
+    const result = [];
+
+    for (let offset = 0; offset < length; offset += 256) {
+      const chunkLength = Math.min(256, length - offset);
+
+      const chunk = await this[readMethod](
+        address + offset,
+        chunkLength
+      );
+
+      result.push(...Array.from(chunk));
+    }
+
+    return result;
+  }
+
+  async readFlashRange(address, length) {
+    return this.readMemoryRange("readFlash", address, length);
+  }
+
+  async readEepromRange(address, length) {
+    return this.readMemoryRange("readEeprom", address, length);
+  }
   async exitInterface() {
     const result = await this.command(
       FOUR_WAY.INTERFACE_EXIT
