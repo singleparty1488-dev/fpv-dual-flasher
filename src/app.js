@@ -661,12 +661,12 @@ if ($("escDetectBtn")) {
         "Отвечают: " + scan.detected,
         "Ошибок: " + scan.failed,
         "",
-        ...scan.escs.map(item => {
+              ...scan.escs.map(item => {
           if (!item.detected) {
             return "M" + item.motor + ": нет ответа — " + item.error;
           }
 
-                    let decoded;
+          let decoded;
 
           try {
             decoded = decodeDeviceInfo(item.deviceInfo);
@@ -682,9 +682,7 @@ if ($("escDetectBtn")) {
             "  Режим интерфейса: " + decoded.interfaceMode,
             "  Raw: " + decoded.raw
           ].join("\n");
-          return "M" + item.motor + ": отвечает; DeviceInfo: " + raw;
         })
-      ];
 
       if ($("escState")) {
         $("escState").textContent =
