@@ -528,9 +528,11 @@ if ($("detectBtn")) {
       rxBuffer = [];
 
       reader = activePort.readable.getReader();
-      escTransport = new SerialTransport(() => writer);
-      writer = activePort.writable.getWriter();
+writer = activePort.writable.getWriter();
 
+escTransport = new SerialTransport(() => writer);
+
+readTask = readLoop();
       readTask = readLoop();
 
       const result = await identifyBetaflight();
