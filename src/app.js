@@ -709,6 +709,59 @@ if ($("escDetectBtn")) {
     }
   });
 }
+/* ESC EXIT */
+
+if ($("escExitBtn")) {
+  $("escExitBtn").addEventListener("click", async () => {
+    const button = $("escExitBtn");
+
+    if (!fourWay || !activePort || !escTransport) {
+      message(
+        "escResult",
+        "Нет активного соединения 4-Way.",
+        "error"
+      );
+      return;
+    }
+
+    button.disabled = true;
+
+    message(
+      "escResult",
+      "Выполняю штатный выход из режима 4-Way...",
+      "note"
+    );
+
+    try {
+      await fourWay.exitInterface();
+
+      fourWay = null;
+
+      if ($("escState")) {
+        $("escState").textContent = "режим 4-Way завершён";
+      }
+
+      message(
+        "escResult",
+        "Команда выхода из 4-Way отправлена. Для повторной работы с FC выполни переподключение.",
+        "success"
+      );
+
+      log("Отправлена команда FOUR_WAY_INTERFACE_EXIT.");
+
+    } catch (error) {
+      message(
+        "escResult",
+        "Не удалось подтвердить выход из 4-Way: " + error.message,
+        "error"
+      );
+
+      log("Ошибка выхода из 4-Way: " + error.message);
+
+      button.disabled = false;
+    }
+  });
+}
 /* CLOSE PORT */
 
 async function closePort() {
