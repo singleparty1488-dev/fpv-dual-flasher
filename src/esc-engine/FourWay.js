@@ -98,7 +98,7 @@ export function decodeDeviceInfo(deviceInfo) {
     mcuFamily,
     controllerFamily,
     interfaceMode: bytes[3],
-        interfaceModeName,
+    interfaceModeName,
     raw: bytes.map(
       byte => byte.toString(16).toUpperCase().padStart(2, "0")
     ).join(" ")
