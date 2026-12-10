@@ -699,7 +699,13 @@ if ($("escDetectBtn")) {
         scan.detected > 0 ? "success" : "error"
       );
 
-      if ($("escExitBtn")) $("escExitBtn").disabled = false;
+      if ($("escExitBtn")) {
+  $("escExitBtn").disabled = false;
+}
+
+if ($("escMemoryReadBtn")) {
+  $("escMemoryReadBtn").disabled = scan.detected === 0;
+}
 
       log("Проверка ESC завершена: " + scan.detected + "/" + scan.total);
 
