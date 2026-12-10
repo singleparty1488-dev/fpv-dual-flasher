@@ -608,7 +608,10 @@ async function closePort() {
   if (!oldPort) return;
 
   activePort = null;
-
+if (escTransport) {
+  escTransport.close();
+  escTransport = null;
+}
   try {
     if (reader) await reader.cancel();
   } catch (e) {}
