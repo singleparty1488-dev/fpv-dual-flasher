@@ -533,7 +533,7 @@ writer = activePort.writable.getWriter();
 escTransport = new SerialTransport(() => writer);
 
 readTask = readLoop();
-      readTask = readLoop();
+      
 
       const result = await identifyBetaflight();
       const isBetaflight = result.variantName === "BTFL";
