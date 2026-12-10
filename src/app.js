@@ -879,6 +879,13 @@ async function closePort() {
   }
 
   fourWay = null;
+  if ($("escMemoryReadBtn")) {
+  $("escMemoryReadBtn").disabled = true;
+}
+
+if ($("escMemoryResult")) {
+  $("escMemoryResult").textContent = "Соединение с FC закрыто.";
+}
   msp = null;
 
   try {
