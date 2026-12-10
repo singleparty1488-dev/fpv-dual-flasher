@@ -508,6 +508,7 @@ export default class FourWay {
   async readEepromRange(address, length) {
     return this.readMemoryRange("readEeprom", address, length);
   }
+  
   async exitInterface() {
     const result = await this.command(
       FOUR_WAY.INTERFACE_EXIT
