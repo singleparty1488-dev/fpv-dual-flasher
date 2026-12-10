@@ -130,7 +130,53 @@
     и подключение через FC Passthrough.
   </p>
 </div>
+<h2>6. Настройки моторов ESC</h2>
+<div class="panel" id="motorSettings">
+  <p class="sub">
+    Индивидуальный выбор частоты PWM для каждого регулятора.
+  </p>
 
+  <div class="row">
+    <button class="btn" id="all24">Все моторы — 24 кГц</button>
+    <button class="btn" id="all48">Все моторы — 48 кГц</button>
+  </div>
+
+  <div class="motor-row">
+    <b>Мотор M1</b>
+    <select id="motor1">
+      <option value="24">Оставить 24 кГц</option>
+      <option value="48">Прошить на 48 кГц</option>
+    </select>
+  </div>
+
+  <div class="motor-row">
+    <b>Мотор M2</b>
+    <select id="motor2">
+      <option value="24">Оставить 24 кГц</option>
+      <option value="48">Прошить на 48 кГц</option>
+    </select>
+  </div>
+
+  <div class="motor-row">
+    <b>Мотор M3</b>
+    <select id="motor3">
+      <option value="24">Оставить 24 кГц</option>
+      <option value="48">Прошить на 48 кГц</option>
+    </select>
+  </div>
+
+  <div class="motor-row">
+    <b>Мотор M4</b>
+    <select id="motor4">
+      <option value="24">Оставить 24 кГц</option>
+      <option value="48">Прошить на 48 кГц</option>
+    </select>
+  </div>
+
+  <div id="motorSummary" class="note">
+    Все моторы: 24 кГц. Прошивка ESC пока не запускается.
+  </div>
+</div>
 <h2>6. Firmware Manager — локальные прошивки</h2>
 <div class="panel">
   <p class="sub">
