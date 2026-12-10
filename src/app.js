@@ -323,7 +323,13 @@ async function readLoop() {
 
       if (result.done) break;
 
-      if (result.value) parseIncoming(result.value);
+      if (result.value) {
+  parseIncoming(result.value);
+
+  if (escTransport) {
+    escTransport.onData(result.value);
+  }
+}
     }
   } catch (error) {
     if (pending) {
