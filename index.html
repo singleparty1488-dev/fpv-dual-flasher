@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -6,32 +7,31 @@
   <meta name="theme-color" content="#17142b">
   <title>FPV Dual Flasher</title>
 </head>
-
 <body>
 
 <h1>✈️ FPV Dual Flasher</h1>
 <p class="sub">Аэродром прошивок · диагностика FC и ESC · Browser Platform</p>
 
 <div class="grid">
-  <button class="card" data-info="USB Device Manager — обнаружение последовательного порта и выбор подключённого устройства.">
+  <button class="card" data-info="USB Device Manager — обнаружение последовательного порта.">
     <span class="emoji">🧑‍✈️</span>
     <b>USB Device Manager</b>
     <span class="small muted">Обнаружение устройств</span>
   </button>
 
-  <button class="card" data-info="FC Flasher — будущая интеграция проверенного движка прошивки FC. Сейчас доступна проверка MSP.">
+  <button class="card" data-info="FC Flasher — модуль полётного контроллера.">
     <span class="emoji">🧑‍🔧</span>
     <b>FC Flasher</b>
     <span class="small muted">Betaflight / MSP / DFU</span>
   </button>
 
-  <button class="card" data-info="ESC Flasher — будущая интеграция проверенных движков BLHeli_S, Bluejay и AM32 через FC Passthrough.">
+  <button class="card" data-info="ESC Flasher — модуль регуляторов через FC Passthrough.">
     <span class="emoji">🔧</span>
     <b>ESC Flasher</b>
     <span class="small muted">BLHeli_S / Bluejay / AM32</span>
   </button>
 
-  <button class="card" data-info="Dual Engine — будущая автоматическая последовательность FC → ESC через один USB-сеанс, где это поддерживается оборудованием.">
+  <button class="card" data-info="Dual Engine — последовательная работа с FC и ESC.">
     <span class="emoji">⚙️</span>
     <b>Dual Engine</b>
     <span class="small muted">Режим Both</span>
@@ -56,14 +56,16 @@
   </div>
   <p id="browserAdvice" class="sub"></p>
   <div class="note">
-    Для реального USB/COM-подключения используй Chrome или Edge на компьютере. iPhone Safari не поддерживает Web Serial.
+    Для реального USB/COM-подключения используй Chrome или Edge на компьютере.
+    iPhone Safari не поддерживает Web Serial.
   </div>
 </div>
 
 <h2>2. USB Device Manager</h2>
 <div class="panel">
   <p class="sub">
-    Подключи полётник USB-кабелем напрямую или через исправный USB-хаб. Закрой Betaflight Configurator и другие программы, которые могут занимать порт.
+    Подключи полётник USB-кабелем. Закрой Betaflight Configurator
+    и другие программы, которые могут занимать порт.
   </p>
 
   <div class="row">
@@ -82,11 +84,12 @@
 
 <h2>3. Проверка FC через Betaflight MSP</h2>
 <div class="panel">
-  <p>Проверка отправляет три стандартных запроса чтения:</p>
+  <p>Проверка выполняет запросы чтения:</p>
   <ul>
     <li>MSP_API_VERSION — версия API.</li>
-    <li>MSP_FC_VARIANT — идентификатор семейства прошивки.</li>
+    <li>MSP_FC_VARIANT — семейство прошивки.</li>
     <li>MSP_FC_VERSION — версия прошивки.</li>
+    <li>MSP_STATUS — состояние датчиков.</li>
   </ul>
 
   <div class="row">
@@ -95,27 +98,43 @@
   </div>
 
   <div id="detectResult" aria-live="polite"></div>
+</div>
 
+<h2>4. Диагностика датчиков FC</h2>
+<div class="panel" id="sensorDiagnostics">
+  <h3>Состояние датчиков</h3>
+  <div id="sensorResult">
+    <p class="muted">Ожидание проверки полётного контроллера.</p>
+  </div>
   <div class="note">
-    Проверка не меняет настройки и не записывает прошивку. Скорость соединения — 115200 бод. Это базовая проверка MSP, а не универсальный драйвер всех FC.
+    Отсутствие флага датчика не доказывает физическую неисправность.
+    Это предварительная диагностика по данным Betaflight.
   </div>
 </div>
 
-<h2>4. Разделение FC / ESC</h2>
+<h2>5. Разделение FC / ESC</h2>
 <div class="panel">
   <div class="row">
-    <span class="status"><span class="dot warn"></span>FC: <b id="fcState">не проверен</b></span>
-    <span class="status"><span class="dot warn"></span>ESC: <b id="escState">не проверен</b></span>
+    <span class="status">
+      <span class="dot warn"></span>
+      FC: <b id="fcState">не проверен</b>
+    </span>
+    <span class="status">
+      <span class="dot warn"></span>
+      ESC: <b id="escState">не проверен</b>
+    </span>
   </div>
   <p class="sub">
-    ESC пока не опрашивается и не прошивается. Для него потребуется отдельная проверенная реализация протокола и подключение через FC Passthrough.
+    ESC пока не опрашивается и не прошивается.
+    Для него потребуется проверенная реализация протокола
+    и подключение через FC Passthrough.
   </p>
 </div>
 
-<h2>5. Firmware Manager — локальные прошивки</h2>
+<h2>6. Firmware Manager — локальные прошивки</h2>
 <div class="panel">
   <p class="sub">
-    Выбери отдельные файлы для полётного контроллера и регуляторов. Файлы читаются локально в браузере и не отправляются на сервер.
+    Файлы читаются локально в браузере и не отправляются на сервер.
   </p>
 
   <h3>FC Firmware</h3>
@@ -137,11 +156,12 @@
   <div id="firmwareCheckResult"></div>
 
   <div class="note">
-    SHA-256 позволяет проверить идентичность содержимого файла, но не подтверждает его совместимость с платой. Проверка формата и расширения не равна проверке target. Запись прошивки пока отключена.
+    SHA-256 проверяет идентичность файла, но не подтверждает совместимость
+    с конкретной платой. Запись прошивки пока отключена.
   </div>
 </div>
 
-<h2>6. Mock Mode — симулятор</h2>
+<h2>7. Mock Mode — симулятор</h2>
 <div class="panel">
   <div class="row">
     <button class="btn green" id="mockBtn">Запустить тест</button>
@@ -153,25 +173,28 @@
 [INFO] Реальные операции прошивки отключены.</pre>
 </div>
 
-<h2>7. Статус разработки</h2>
+<h2>8. Статус разработки</h2>
 <div class="panel">
   <p>✅ Интерфейс и адаптация под мобильные устройства.</p>
-  <p>✅ Запрос доступа к USB/COM через Web Serial.</p>
-  <p>✅ Получение VID/PID, если браузер их предоставляет.</p>
-  <p>✅ Базовая проверка идентификации Betaflight через MSP.</p>
+  <p>✅ Подключение USB/COM через Web Serial.</p>
+  <p>✅ Получение VID/PID.</p>
+  <p>✅ Идентификация Betaflight через MSP.</p>
+  <p>✅ Запрос MSP_STATUS для диагностики датчиков.</p>
   <p>✅ Локальная загрузка файлов FC и ESC.</p>
-  <p>✅ Вычисление SHA-256 выбранных файлов.</p>
-  <p>⏳ Проверка совместимости файлов с конкретными targets.</p>
+  <p>✅ Вычисление SHA-256.</p>
+  <p>⏳ Отображение и расширенная диагностика датчиков.</p>
+  <p>⏳ Проверка совместимости firmware targets.</p>
   <p>⏳ DFU и реальная прошивка FC.</p>
-  <p>⏳ BLHeli_S / Bluejay / AM32 через FC Passthrough.</p>
+  <p>⏳ Bluejay через FC Passthrough.</p>
+  <p>⏳ Индивидуальные настройки каждого ESC.</p>
   <p>⏳ Автоматическая последовательность FC → ESC.</p>
 
   <div class="error">
-    В этой версии нет функций записи прошивки. Не считай обнаружение COM-порта или вычисление SHA-256 подтверждением совместимости устройства.
+    Запись прошивки пока отключена. Не считай обнаружение COM-порта
+    или вычисление SHA-256 подтверждением совместимости устройства.
   </div>
 </div>
 
 <script type="module" src="/src/main.js"></script>
-
 </body>
 </html>
