@@ -17,6 +17,7 @@ let pending = null;
 let rxBuffer = [];
 let escTransport = null;
 let msp = null;
+let fourWay = null;
 
 const firmwareFiles = { fc: null, esc: null };
 
