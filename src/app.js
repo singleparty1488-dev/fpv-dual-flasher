@@ -709,6 +709,72 @@ if ($("escDetectBtn")) {
     }
   });
 }
+/* CLOSE PORT */
+
+async function closePort() {
+  if (pending) {
+    rejectPending(new Error("Соединение закрывается."));
+  }
+
+  const oldPort = activePort;
+  if (!oldPort) return;
+
+  activePort = null;
+
+  if (escTransport) {
+    escTransport.close();
+    escTransport = null;
+  }
+
+  fourWay = null;
+  msp = null;
+
+  try {
+    if (reader) await reader.cancel();
+  } catch (e) {}
+
+  try {
+    if (readTask) await readTask;
+  } catch (e) {}
+
+  try {
+    if (reader) reader.releaseLock();
+  } catch (e) {}
+
+  try {
+    if (writer) writer.releaseLock();
+  } catch (e) {}
+
+  reader = null;
+  writer = null;
+  readTask = null;
+
+  try {
+    await oldPort.close();
+  } catch (error) {
+    log("Закрытие порта: " + error.message);
+  }
+
+  if ($("closeBtn")) $("closeBtn").disabled = true;
+  if ($("escDetectBtn")) $("escDetectBtn").disabled = true;
+  if ($("escExitBtn")) $("escExitBtn").disabled = true;
+  if ($("escState")) $("escState").textContent = "не проверен";
+
+  message(
+    "escResult",
+    "Порт закрыт. Подключи FC для новой проверки.",
+    "note"
+  );
+
+  if ($("detectBtn")) $("detectBtn").disabled = !selectedPort;
+  if ($("chooseBtn")) $("chooseBtn").disabled = false;
+
+  log("Последовательный порт закрыт.");
+}
+
+if ($("closeBtn")) {
+  $("closeBtn").addEventListener("click", closePort);
+}
 
 /* FIRMWARE FILES */
 
