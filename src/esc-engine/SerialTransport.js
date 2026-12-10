@@ -4,7 +4,9 @@ import { QueueProcessor } from "./QueueProcessor";
 export default class SerialTransport {
   constructor(getWriter, timeout = 1800) {
     if (typeof getWriter !== "function") {
-      throw new Error("SerialTransport: getWriter должен быть функцией.");
+      throw new Error(
+        "SerialTransport: getWriter должен быть функцией."
+      );
     }
 
     this.getWriter = getWriter;
@@ -20,15 +22,25 @@ export default class SerialTransport {
       );
     }
 
+    const data = buffer instanceof Uint8Array
+      ? buffer
+      : new Uint8Array(buffer);
+
     return this.queue.addCommand(
       async () => {
+        if (this.closed) {
+          throw new Error("Соединение закрыто.");
+        }
+
         const writer = this.getWriter();
 
         if (!writer) {
-          throw new Error("SerialTransport: USB writer недоступен.");
+          throw new Error(
+            "SerialTransport: USB writer недоступен."
+          );
         }
 
-        await writer.write(buffer);
+        await writer.write(data);
       },
       receive,
       timeout
@@ -38,11 +50,11 @@ export default class SerialTransport {
   onData(data) {
     if (this.closed || !data) return;
 
-    this.queue.addData(
-      data instanceof Uint8Array
-        ? data
-        : new Uint8Array(data)
-    );
+    const incoming = data instanceof Uint8Array
+      ? data
+      : new Uint8Array(data);
+
+    this.queue.addData(incoming);
   }
 
   close() {
