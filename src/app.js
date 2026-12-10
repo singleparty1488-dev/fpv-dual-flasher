@@ -1,4 +1,4 @@
-
+import SerialTransport from "./esc-engine/SerialTransport.js";
 (function () {
 "use strict";
 
@@ -12,7 +12,7 @@ let writer = null;
 let readTask = null;
 let pending = null;
 let rxBuffer = [];
-
+let escTransport = null;
 const firmwareFiles = { fc: null, esc: null };
 
 function log(text) {
