@@ -60,8 +60,8 @@ export function decodeDeviceInfo(deviceInfo) {
     throw new Error("Некорректные данные DeviceInfo.");
   }
 
-  const bytes = deviceInfo;
-    const interfaceModes = {
+    const bytes = deviceInfo;
+  const interfaceModes = {
     0: "C2",
     1: "Silicon Labs Bootloader",
     2: "Atmel Bootloader",
