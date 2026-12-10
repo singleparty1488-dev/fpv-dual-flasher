@@ -1,229 +1,218 @@
+
 class NotEnoughDataError extends Error {
-  constructor(message) {
+  constructor(message = "Недостаточно данных для полного кадра.") {
     super(message);
-    this.name = 'NotEnoughDataError';
+    this.name = "NotEnoughDataError";
   }
 }
 
 class TimeoutError extends Error {
   constructor(message) {
     super(message);
-    this.name = 'TimeoutError';
+    this.name = "TimeoutError";
   }
 }
 
 class QueueProcessor {
   constructor() {
-    this.buffer = new Uint8Array([]);
+    this.buffer = new Uint8Array(0);
     this.commands = [];
-    this.newData = false;
-    this.processing = false;
-    this.quit = false;
     this.currentCommand = null;
-  }
-
-  /**
-   * Append one buffer to another on
-   *
-   * @param {Uint8Array} buffer1
-   * @param {Uint8Array} buffer2
-   * @returns {Uint8Array}
-   */
-  appendBuffer(buffer1, buffer2) {
-    const tmp = new Uint8Array(buffer1.byteLength + buffer2.byteLength);
-    tmp.set(new Uint8Array(buffer1), 0);
-    tmp.set(new Uint8Array(buffer2), buffer1.byteLength);
-
-    return tmp;
-  }
-
-  /**
-   * Append new incoming data to the buffer and trigger the command processor
-   *
-   * @param {Uint8Array} buffer
-   */
-  addData(buffer) {
-    this.buffer = this.appendBuffer(this.buffer, buffer);
-    this.newData = true;
-
-    this.processCommands();
-  }
-
-  /**
-   * Reset instance to inital state
-   */
-  cleanUp() {
-    this.buffer = new Uint8Array([]);
-    this.newData = false;
-    this.quit = false;
     this.processing = false;
-    this.currentCommand = null;
+    this.closed = false;
   }
 
-  /**
-   * Resolve timeout by rejecting the command, clearing the buffer and
-   * resetetting thestates
-   */
-  resolveTimeout() {
-    const error = `Timed out after ${this.currentCommand.timeout}ms`;
-    this.currentCommand.rejectCallback(new TimeoutError(error));
+  appendBuffer(first, second) {
+    const result = new Uint8Array(
+      first.length + second.length
+    );
 
-    this.cleanUp();
-    this.processCommands();
+    result.set(first, 0);
+    result.set(second, first.length);
+
+    return result;
   }
 
-  /**
-   * Start processing the commands
-   */
-  async startCommand() {
-    this.cleanUp();
-    this.currentCommand = this.commands.shift();
-    const timeout = this.currentCommand.timeout;
-    await this.currentCommand.transmit();
+  addData(data) {
+    if (this.closed || !data || !data.length) return;
 
-    // At this point the command might already have resolved
-    if(this.currentCommand) {
-      // if there is no receive handler, just return. There is only one case in
-      // which no receive handler is needed and this is when nod data is expected
-      // to be sent back.
-      if(!this.currentCommand.receive) {
-        this.currentCommand.resolveCallback(true);
-        this.cleanUp();
-        this.processCommands();
+    const incoming = data instanceof Uint8Array
+      ? data
+      : new Uint8Array(data);
 
-        return;
-      }
+    this.buffer = this.appendBuffer(
+      this.buffer,
+      incoming
+    );
 
-      this.currentCommand.timeoutFunct = setTimeout(() => {
-        /*
-         * If we are not currently processing, we can Immediately handle the
-         * timeout. Ohterwise we mark the command to be quit and it will
-         * timout after processing is done, in case not enough data was
-         * available.
-         */
-        if(!this.processing) {
-          this.resolveTimeout();
-        }
+    this.processCurrent();
+  }
 
-        this.quit = true;
-      }, timeout);
+  addCommand(transmit, receive = null, timeout = 1000) {
+    if (this.closed) {
+      return Promise.reject(
+        new Error("Очередь команд закрыта.")
+      );
     }
-  }
 
-  /**
-   * Process the queue if it is not yet processing but new data is available
-   */
-  async processCommand() {
-    while(!this.processing && this.newData) {
-      this.processing = true;
-
-      // this.currentCommand available or just set
-      const currentBuffer = this.buffer;
-      this.buffer = new Uint8Array();
-      this.newData = false;
-
-      const promise = new Promise((resolve, reject) => {
-        this.currentCommand.receive(currentBuffer, resolve, reject);
+    return new Promise((resolve, reject) => {
+      this.commands.push({
+        transmit,
+        receive,
+        timeout,
+        resolve,
+        reject,
+        timer: null,
+        settled: false
       });
 
-      try {
-        const result = await promise;
+      this.processCommands();
+    });
+  }
 
-        clearTimeout(this.currentCommand.timeoutFunct);
-        this.currentCommand.resolveCallback(result);
+  async processCommands() {
+    if (this.processing || this.closed) return;
 
-        this.currentCommand = null;
-        this.quit = false;
-        this.processing = false;
+    this.processing = true;
 
-        this.processCommands();
-      } catch(e) {
-        if(e instanceof NotEnoughDataError) {
-          /**
-           * We don't have enough data yet, we put it back on the buffer and
-           * do nothing.
-           */
-          this.buffer = this.appendBuffer(currentBuffer, this.buffer);
-          this.processing = false;
+    try {
+      while (!this.closed && !this.currentCommand && this.commands.length) {
+        const command = this.commands.shift();
 
-          // Timeout was triggered while we aere processing, in this case we
-          // quit now.
-          if(this.quit) {
-            this.resolveTimeout();
+        this.buffer = new Uint8Array(0);
+        this.currentCommand = command;
+
+        try {
+          await command.transmit();
+
+          if (this.currentCommand !== command) continue;
+
+          if (!command.receive) {
+            this.finishCommand(command, null, true);
+            continue;
           }
-        } else {
-          /**
-           * The command failed on its own terms - not for lack of data.
-           * Remove it from the queue.
-           */
-          clearTimeout(this.currentCommand.timeoutFunct);
-          this.currentCommand.rejectCallback(e);
 
-          this.cleanUp();
-          this.processCommands();
+          command.timer = setTimeout(() => {
+            if (this.currentCommand !== command) return;
+
+            this.finishCommand(
+              command,
+              new TimeoutError(
+                "Timed out after " + command.timeout + "ms"
+              )
+            );
+          }, command.timeout);
+
+          this.processCurrent();
+        } catch (error) {
+          this.finishCommand(command, error);
         }
       }
-
+    } finally {
       this.processing = false;
     }
   }
 
-  /**
-   * Processes the command queue while new data and commands are present.
-   */
-  async processCommands() {
-    // If there is no current command, we are definetly not processing
-    if(!this.currentCommand && this.commands.length > 0) {
-      await this.startCommand();
+  processCurrent() {
+    const command = this.currentCommand;
+
+    if (
+      !command ||
+      !command.receive ||
+      command.settled ||
+      !this.buffer.length
+    ) {
+      return;
     }
 
-    // Process the current commannd
-    if(this.currentCommand && this.currentCommand.receive) {
-      await this.processCommand();
+    const incoming = this.buffer;
+
+    try {
+      command.receive(
+        incoming,
+        result => {
+          if (this.currentCommand !== command) return;
+
+          this.finishCommand(command, null, result);
+        },
+        error => {
+          if (this.currentCommand !== command) return;
+
+          if (error instanceof NotEnoughDataError) {
+            return;
+          }
+
+          this.finishCommand(command, error);
+        }
+      );
+    } catch (error) {
+      if (error instanceof NotEnoughDataError) return;
+
+      this.finishCommand(command, error);
     }
   }
 
-  /**
-   * Add a command to the queue and return a promise
-   *
-   * The promise is resolved once all the data is available and could be
-   * processed.
-   *
-   * It is rejected when a timeout is received or the actual command fails.
-   *
-   * the command is a function that takes three parameters:
-   * buffer:  The buffer the function will run on
-   * resolve: Should be triggered by the function once it internally resolves
-   * reject:  Should be triggered by the function once it rejects. There is one
-   *          special case of rejection - not enough data. In this case the
-   *          accoring error should be thrown
-   *
-   * @param {function} transmit
-   * @param {function} receive
-   * @param {number} timeout
-   * @returns {Promise}
-   */
-  addCommand(transmit, receive = null, timeout = 1000) {
-    return new Promise((resolve, reject) => {
-      const resolveCallback = (result) => resolve(result);
-      const rejectCallback = (error) => reject(error);
+  finishCommand(command, error, result) {
+    if (
+      this.currentCommand !== command ||
+      command.settled
+    ) {
+      return;
+    }
 
-      const newCommand = {
-        transmit,
-        receive,
-        timeout,
-        resolveCallback,
-        rejectCallback,
-      };
+    command.settled = true;
 
-      this.commands.push(newCommand);
-      this.processCommands();
-    });
+    if (command.timer) {
+      clearTimeout(command.timer);
+    }
+
+    this.currentCommand = null;
+    this.buffer = new Uint8Array(0);
+
+    if (error) {
+      command.reject(error);
+    } else {
+      command.resolve(result);
+    }
+
+    this.processCommands();
+  }
+
+  close() {
+    if (this.closed) return;
+
+    this.closed = true;
+
+    if (this.currentCommand) {
+      const command = this.currentCommand;
+
+      if (command.timer) {
+        clearTimeout(command.timer);
+      }
+
+      command.settled = true;
+      command.reject(
+        new Error("Очередь закрыта.")
+      );
+    }
+
+    this.currentCommand = null;
+
+    while (this.commands.length) {
+      const command = this.commands.shift();
+
+      command.settled = true;
+      command.reject(
+        new Error("Очередь закрыта.")
+      );
+    }
+
+    this.buffer = new Uint8Array(0);
   }
 }
 
 export {
   NotEnoughDataError,
   TimeoutError,
-  QueueProcessor,
+  QueueProcessor
 };
