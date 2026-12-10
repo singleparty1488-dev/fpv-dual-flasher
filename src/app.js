@@ -770,7 +770,52 @@ if ($("clearBtn")) {
     }
   });
 }
+/* INDIVIDUAL ESC MOTOR SETTINGS */
 
+const motorSelects = [
+  $("motor1"),
+  $("motor2"),
+  $("motor3"),
+  $("motor4")
+];
+
+function updateMotorSummary() {
+  const summary = $("motorSummary");
+  if (!summary) return;
+
+  summary.textContent = motorSelects
+    .map((motor, index) =>
+      "M" + (index + 1) + ": " + motor.value + " кГц"
+    )
+    .join(" · ") +
+    ". Выбор сохранён только в интерфейсе. Прошивка пока отключена.";
+}
+
+motorSelects.forEach(motor => {
+  if (motor) {
+    motor.addEventListener("change", updateMotorSummary);
+  }
+});
+
+if ($("all24")) {
+  $("all24").addEventListener("click", () => {
+    motorSelects.forEach(motor => {
+      if (motor) motor.value = "24";
+    });
+    updateMotorSummary();
+  });
+}
+
+if ($("all48")) {
+  $("all48").addEventListener("click", () => {
+    motorSelects.forEach(motor => {
+      if (motor) motor.value = "48";
+    });
+    updateMotorSummary();
+  });
+}
+
+updateMotorSummary();
 /* PAGE EXIT */
 
 window.addEventListener("beforeunload", () => {
