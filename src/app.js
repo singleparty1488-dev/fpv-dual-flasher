@@ -666,10 +666,22 @@ if ($("escDetectBtn")) {
             return "M" + item.motor + ": нет ответа — " + item.error;
           }
 
-          const raw = item.deviceInfo
-            .map(v => v.toString(16).padStart(2, "0").toUpperCase())
-            .join(" ");
+                    let decoded;
 
+          try {
+            decoded = decodeDeviceInfo(item.deviceInfo);
+          } catch (error) {
+            return "M" + item.motor + ": ошибка DeviceInfo — " + error.message;
+          }
+
+          return [
+            "M" + item.motor + ": отвечает",
+            "  MCU: " + decoded.mcuFamily,
+            "  Семейство: " + decoded.controllerFamily,
+            "  Device ID: " + decoded.deviceId,
+            "  Режим интерфейса: " + decoded.interfaceMode,
+            "  Raw: " + decoded.raw
+          ].join("\n");
           return "M" + item.motor + ": отвечает; DeviceInfo: " + raw;
         })
       ];
