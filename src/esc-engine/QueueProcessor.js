@@ -43,7 +43,7 @@ class QueueProcessor {
    * @param {Uint8Array} buffer
    */
   addData(buffer) {
-    this.buffer = this.appendBuffer(this.buffer, buffer.buffer);
+    this.buffer = this.appendBuffer(this.buffer, buffer);
     this.newData = true;
 
     this.processCommands();
