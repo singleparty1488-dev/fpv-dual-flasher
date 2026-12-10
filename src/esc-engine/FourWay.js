@@ -61,6 +61,16 @@ export function decodeDeviceInfo(deviceInfo) {
   }
 
   const bytes = deviceInfo;
+    const interfaceModes = {
+    0: "C2",
+    1: "Silicon Labs Bootloader",
+    2: "Atmel Bootloader",
+    3: "SiK / AVR Bootloader",
+    4: "ARM Bootloader"
+  };
+
+  const interfaceModeName =
+    interfaceModes[bytes[3]] || "Неизвестный режим";
   const deviceId = bytes[0] | (bytes[1] << 8);
 
   let mcuFamily = "Неизвестный MCU";
