@@ -606,6 +606,64 @@ if ($("detectBtn")) {
 
 /* CLOSE PORT */
 
+/* ESC DETECTION */
+
+if ($("escDetectBtn")) {
+  $("escDetectBtn").addEventListener("click", async () => {
+    if (!msp || !activePort) {
+      message("escResult", "Сначала подключи и определи полётный контроллер.", "error");
+      return;
+    }
+
+    const button = $("escDetectBtn");
+    button.disabled = true;
+
+    message("escResult", "Переключаю FC в режим 4-Way и проверяю ESC...", "note");
+
+    try {
+      const result = await msp.set4WayIf();
+      const count = Number(result?.connectedESCs);
+
+      if (!Number.isInteger(count) || count < 0 || count > 8) {
+        throw new Error("Некорректный ответ FC о количестве ESC.");
+      }
+
+      if ($("escState")) {
+        $("escState").textContent = count > 0
+          ? "обнаружено: " + count
+          : "не обнаружены";
+      }
+
+      message(
+        "escResult",
+        count > 0
+          ? "FC перешёл в режим 4-Way. Обнаружено ESC: " + count + "."
+          : "FC ответил, но ESC не обнаружены.",
+        count > 0 ? "success" : "note"
+      );
+
+      log("MSP_SET_PASSTHROUGH: обнаружено ESC — " + count);
+
+    } catch (error) {
+      message(
+        "escResult",
+        "Ошибка обнаружения ESC: " + error.message,
+        "error"
+      );
+
+      if ($("escState")) {
+        $("escState").textContent = "ошибка";
+      }
+
+      log("Ошибка ESC: " + error.message);
+
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+
 async function closePort() {
   if (pending) {
     rejectPending(new Error("Соединение закрывается."));
