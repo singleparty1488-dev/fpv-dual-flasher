@@ -758,7 +758,13 @@ if ($("escExitBtn")) {
       await fourWay.exitInterface();
 
       fourWay = null;
+if ($("escMemoryReadBtn")) {
+  $("escMemoryReadBtn").disabled = true;
+}
 
+if ($("escMemoryResult")) {
+  $("escMemoryResult").textContent = "Ожидание подключения ESC.";
+}
       if ($("escState")) {
         $("escState").textContent = "режим 4-Way завершён";
       }
