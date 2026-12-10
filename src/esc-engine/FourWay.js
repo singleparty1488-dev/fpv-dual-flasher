@@ -65,7 +65,7 @@ export function decodeDeviceInfo(deviceInfo) {
     0: "C2",
     1: "Silicon Labs Bootloader",
     2: "Atmel Bootloader",
-    3: "SiK / AVR Bootloader",
+    3: "SK Bootloader",
     4: "ARM Bootloader"
   };
 
