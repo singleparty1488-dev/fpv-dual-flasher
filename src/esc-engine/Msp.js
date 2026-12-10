@@ -106,8 +106,11 @@ export default class Msp {
       ? this.encodeV1(command, data)
       : this.encodeV2(command, data);
 
-    return this.serial(buffer, this.read.bind(this));
-  }
+    return this.serial(
+  buffer,
+  (data, resolve, reject) =>
+    this.read(data, resolve, reject, command)
+);
 
   read(data, resolve, reject) {
     const bytes = Array.from(data);
