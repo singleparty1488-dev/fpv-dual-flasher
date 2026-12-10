@@ -710,6 +710,10 @@ async function closePort() {
   }
 
   if ($("closeBtn")) $("closeBtn").disabled = true;
+  if ($("escDetectBtn")) $("escDetectBtn").disabled = true;
+if ($("escExitBtn")) $("escExitBtn").disabled = true;
+if ($("escState")) $("escState").textContent = "не проверен";
+message("escResult", "Порт закрыт. Подключи FC для новой проверки.", "note");
   if ($("detectBtn")) $("detectBtn").disabled = !selectedPort;
   if ($("chooseBtn")) $("chooseBtn").disabled = false;
 
