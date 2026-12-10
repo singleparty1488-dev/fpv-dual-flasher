@@ -49,7 +49,50 @@ export function crc16Xmodem(data) {
 
   return crc;
 }
+export function decodeDeviceInfo(deviceInfo) {
+  if (
+    !Array.isArray(deviceInfo) ||
+    deviceInfo.length !== 4 ||
+    deviceInfo.some(
+      byte => !Number.isInteger(byte) || byte < 0 || byte > 255
+    )
+  ) {
+    throw new Error("Некорректные данные DeviceInfo.");
+  }
 
+  const bytes = deviceInfo;
+  const deviceId = bytes[0] | (bytes[1] << 8);
+
+  let mcuFamily = "Неизвестный MCU";
+  let controllerFamily = "Не определено";
+
+  const atmelIds = [0x9307, 0x930A, 0x930F, 0x940B];
+
+  if (atmelIds.includes(deviceId)) {
+    mcuFamily = "Atmel AVR";
+    controllerFamily = "Atmel-совместимый ESC";
+  } else if (deviceId > 0xE800 && deviceId < 0xF900) {
+    mcuFamily = "Silicon Labs";
+    controllerFamily = "BLHeli-совместимый ESC";
+  } else if (
+    bytes[0] === 0x06 &&
+    bytes[1] > 0x00 &&
+    bytes[1] < 0x90
+  ) {
+    mcuFamily = "ARM";
+    controllerFamily = "BLHeli_32-совместимый ESC";
+  }
+
+  return {
+    deviceId: "0x" + deviceId.toString(16).toUpperCase().padStart(4, "0"),
+    mcuFamily,
+    controllerFamily,
+    interfaceMode: bytes[3],
+    raw: bytes.map(
+      byte => byte.toString(16).toUpperCase().padStart(2, "0")
+    ).join(" ")
+  };
+}
 export default class FourWay {
   constructor(serial, options = {}) {
     if (typeof serial !== "function") {
