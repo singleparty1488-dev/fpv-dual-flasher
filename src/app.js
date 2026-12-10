@@ -609,105 +609,107 @@ if (isBetaflight && $("escDetectBtn")) {
 
 /* CLOSE PORT */
 
+
 /* ESC DETECTION */
 
 if ($("escDetectBtn")) {
   $("escDetectBtn").addEventListener("click", async () => {
     if (!msp || !activePort || !escTransport) {
-      message(
-        "escResult",
-        "Сначала подключи и определи полётный контроллер.",
-        "error"
-      );
+      message("escResult", "Сначала подключи и определи FC.", "error");
       return;
     }
 
     const button = $("escDetectBtn");
     button.disabled = true;
-
     if ($("escExitBtn")) $("escExitBtn").disabled = true;
 
-    message(
-      "escResult",
-      "Переключаю FC в режим 4-Way...",
-      "note"
-    );
+    message("escResult", "Переключаю FC в режим 4-Way...", "note");
 
     try {
       const result = await msp.set4WayIf();
       const count = Number(result?.connectedESCs);
 
       if (!Number.isInteger(count) || count < 0 || count > 8) {
-        throw new Error("Некорректный ответ FC о количестве ESC.");
+        throw new Error("Некорректное количество ESC.");
       }
 
       if (count === 0) {
-        if ($("escState")) {
-          $("escState").textContent = "не обнаружены";
-        }
-
-        message(
-          "escResult",
-          "FC ответил, но ESC не обнаружены. Инициализация 4-Way не выполнена.",
-          "note"
-        );
-
-        log("MSP_SET_PASSTHROUGH: ESC не обнаружены.");
+        if ($("escState")) $("escState").textContent = "не обнаружены";
+        message("escResult", "FC не обнаружил ESC.", "note");
         return;
       }
-
-      if ($("escState")) {
-        $("escState").textContent = "обнаружено: " + count;
-      }
-
-      log("MSP_SET_PASSTHROUGH: обнаружено ESC — " + count);
 
       fourWay = new FourWay((buffer, receive, timeout) =>
         escTransport.executeCommand(buffer, receive, timeout)
       );
 
+      const info = await fourWay.initializeInterface();
+
       message(
         "escResult",
-        "FC перешёл в режим 4-Way. Проверяю интерфейс...",
+        "Интерфейс отвечает. Проверяю " + count + " каналов ESC...",
         "note"
       );
 
-      const interfaceInfo = await fourWay.initializeInterface();
+      const scan = await fourWay.scanEscs(count);
+
+      const lines = [
+        "Интерфейс: " + info.interfaceName,
+        "Протокол: " + info.protocolVersion,
+        "Версия: " + info.interfaceVersion.join("."),
+        "Каналов: " + scan.total,
+        "Отвечают: " + scan.detected,
+        "Ошибок: " + scan.failed,
+        "",
+        ...scan.escs.map(item => {
+          if (!item.detected) {
+            return "M" + item.motor + ": нет ответа — " + item.error;
+          }
+
+          const raw = item.deviceInfo
+            .map(v => v.toString(16).padStart(2, "0").toUpperCase())
+            .join(" ");
+
+          return "M" + item.motor + ": отвечает; DeviceInfo: " + raw;
+        })
+      ];
+
+      if ($("escState")) {
+        $("escState").textContent =
+          scan.detected + " из " + scan.total + " отвечают";
+      }
 
       message(
         "escResult",
-        "4-Way интерфейс отвечает.\n" +
-        "Протокол: " + interfaceInfo.protocolVersion + "\n" +
-   "Интерфейс: " + interfaceInfo.interfaceName + "\n" +
-"Версия: " + interfaceInfo.interfaceVersion.join(".") + "\n" +
-        "Обнаружено ESC: " + count,
-        "success"
+        lines.join("\n"),
+        scan.detected > 0 ? "success" : "error"
       );
 
-      if ($("escExitBtn")) {
-        $("escExitBtn").disabled = false;
-      }
+      if ($("escExitBtn")) $("escExitBtn").disabled = false;
 
-      log("4-Way: интерфейс успешно инициализирован.");
+      log("Проверка ESC завершена: " + scan.detected + "/" + scan.total);
 
     } catch (error) {
       message(
         "escResult",
         "Ошибка 4-Way: " + error.message +
-        "\nНе отключай питание FC. Сначала нужно корректно выйти из режима.",
+        "\nНе отключай питание FC.",
         "error"
       );
 
-      if ($("escState")) {
-        $("escState").textContent = "ошибка 4-Way";
-      }
-
+      if ($("escState")) $("escState").textContent = "ошибка 4-Way";
       log("Ошибка 4-Way: " + error.message);
+
+      if (fourWay && $("escExitBtn")) {
+        $("escExitBtn").disabled = false;
+      }
 
     } finally {
       button.disabled = false;
     }
   });
+}
+
 }
 /* ESC EXIT */
 
