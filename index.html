@@ -149,6 +149,39 @@
       Сначала необходимо определить полётный контроллер.
     </p>
   </div>
+  <div class="panel" id="escMemoryPanel">
+  <h3>Чтение памяти ESC</h3>
+
+  <p class="sub">
+    Безопасное чтение Flash и EEPROM без изменения данных.
+  </p>
+
+  <label for="escMemoryMotor">Канал ESC</label>
+  <select id="escMemoryMotor">
+    <option value="0">M1</option>
+    <option value="1">M2</option>
+    <option value="2">M3</option>
+    <option value="3">M4</option>
+  </select>
+
+  <label for="escMemoryType">Тип памяти</label>
+  <select id="escMemoryType">
+    <option value="flash">Flash</option>
+    <option value="eeprom">EEPROM</option>
+  </select>
+
+  <label for="escMemoryAddress">Начальный адрес (HEX)</label>
+  <input id="escMemoryAddress" value="0000" maxlength="4">
+
+  <label for="escMemoryLength">Длина (байт)</label>
+  <input id="escMemoryLength" type="number" min="1" max="4096" value="256">
+
+  <button class="btn green" id="escMemoryReadBtn" disabled>
+    Прочитать память
+  </button>
+
+  <pre id="escMemoryResult">Ожидание подключения ESC.</pre>
+</div>
 
 <h2>6. Настройки моторов ESC</h2>
 <div class="panel" id="motorSettings">
