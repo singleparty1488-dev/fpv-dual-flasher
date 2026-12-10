@@ -26,6 +26,10 @@ const FEATURES = [
 
 export default class Msp {
   constructor(serial) {
+    if (typeof serial !== "function") {
+      throw new Error("Msp: serial должен быть функцией.");
+    }
+
     this.serial = serial;
     this.logCallback = null;
     this.version = null;
@@ -40,7 +44,9 @@ export default class Msp {
   }
 
   addLogMessage(message, params) {
-    if (this.logCallback) this.logCallback(message, params);
+    if (this.logCallback) {
+      this.logCallback(message, params);
+    }
   }
 
   encodeV1(command, data = []) {
@@ -61,6 +67,7 @@ export default class Msp {
     });
 
     out[out.length - 1] = checksum;
+
     return out.buffer;
   }
 
@@ -97,7 +104,12 @@ export default class Msp {
       out[8 + index] = value;
     });
 
-    out[out.length - 1] = this.crc8(out, 3, out.length - 1);
+    out[out.length - 1] = this.crc8(
+      out,
+      3,
+      out.length - 1
+    );
+
     return out.buffer;
   }
 
@@ -107,17 +119,25 @@ export default class Msp {
       : this.encodeV2(command, data);
 
     return this.serial(
-  buffer,
-  (data, resolve, reject) =>
-    this.read(data, resolve, reject, command)
-);
+      buffer,
+      (incoming, resolve, reject) => {
+        this.read(
+          incoming,
+          resolve,
+          reject,
+          command
+        );
+      }
+    );
+  }
 
-  read(data, resolve, reject) {
+  read(data, resolve, reject, expectedCommand) {
     const bytes = Array.from(data);
 
     for (let i = 0; i < bytes.length - 5; i++) {
       if (bytes[i] !== 36) continue;
 
+      // MSP V1
       if (bytes[i + 1] === 77) {
         const direction = bytes[i + 2];
         const length = bytes[i + 3];
@@ -130,6 +150,7 @@ export default class Msp {
         }
 
         const frame = bytes.slice(i, i + total);
+
         let checksum = frame[3] ^ frame[4];
 
         for (let j = 5; j < total - 1; j++) {
@@ -137,34 +158,64 @@ export default class Msp {
         }
 
         if (checksum !== frame[total - 1]) {
-          reject(new Error("MSP checksum mismatch"));
+          reject(new Error("MSP V1 checksum mismatch."));
+          return;
+        }
+
+        if (command !== expectedCommand) {
+          reject(
+            new Error(
+              "MSP V1: ожидалась команда " +
+              expectedCommand +
+              ", получена " +
+              command
+            )
+          );
           return;
         }
 
         if (direction === 33) {
           this.unsupported = true;
-          reject(new Error("MSP command unsupported: " + command));
+          reject(
+            new Error(
+              "MSP command unsupported: " + command
+            )
+          );
+          return;
+        }
+
+        if (direction !== 62) {
+          reject(
+            new Error("Неизвестное направление MSP V1.")
+          );
           return;
         }
 
         this.unsupported = false;
         this.lastReceivedTimestamp = Date.now();
 
-        resolve(this.processData(
-          command,
-          new Uint8Array(frame.slice(5, total - 1)),
-          length
-        ));
+        resolve(
+          this.processData(
+            command,
+            new Uint8Array(frame.slice(5, total - 1)),
+            length
+          )
+        );
+
         return;
       }
 
+      // MSP V2
       if (bytes[i + 1] === 88) {
         if (bytes.length - i < 9) {
           reject(new NotEnoughDataError());
           return;
         }
 
-        const length = bytes[i + 6] | (bytes[i + 7] << 8);
+        const length =
+          bytes[i + 6] |
+          (bytes[i + 7] << 8);
+
         const total = length + 9;
 
         if (bytes.length - i < total) {
@@ -175,19 +226,59 @@ export default class Msp {
         const frame = bytes.slice(i, i + total);
         const view = new Uint8Array(frame);
 
-        if (this.crc8(view, 3, total - 1) !== frame[total - 1]) {
-          reject(new Error("MSP V2 checksum mismatch"));
+        if (
+          this.crc8(view, 3, total - 1) !==
+          frame[total - 1]
+        ) {
+          reject(new Error("MSP V2 checksum mismatch."));
           return;
         }
 
-        const command = frame[4] | (frame[5] << 8);
+        const direction = frame[2];
+        const command =
+          frame[4] |
+          (frame[5] << 8);
+
+        if (command !== expectedCommand) {
+          reject(
+            new Error(
+              "MSP V2: ожидалась команда " +
+              expectedCommand +
+              ", получена " +
+              command
+            )
+          );
+          return;
+        }
+
+        if (direction === 33) {
+          this.unsupported = true;
+          reject(
+            new Error(
+              "MSP V2 command unsupported: " + command
+            )
+          );
+          return;
+        }
+
+        if (direction !== 62) {
+          reject(
+            new Error("Неизвестное направление MSP V2.")
+          );
+          return;
+        }
+
+        this.unsupported = false;
         this.lastReceivedTimestamp = Date.now();
 
-        resolve(this.processData(
-          command,
-          new Uint8Array(frame.slice(8, total - 1)),
-          length
-        ));
+        resolve(
+          this.processData(
+            command,
+            new Uint8Array(frame.slice(8, total - 1)),
+            length
+          )
+        );
+
         return;
       }
     }
@@ -207,7 +298,10 @@ export default class Msp {
     switch (command) {
       case MSP.API_VERSION:
         if (length < 3) return null;
-        this.version = `${data.getUint8(1)}.${data.getUint8(2)}.0`;
+
+        this.version =
+          `${data.getUint8(1)}.${data.getUint8(2)}.0`;
+
         return {
           mspProtocolVersion: data.getUint8(0),
           apiVersion: this.version
@@ -220,6 +314,8 @@ export default class Msp {
         };
 
       case MSP.FC_VERSION:
+        if (length < 3) return null;
+
         return {
           flightControllerVersion:
             `${data.getUint8(0)}.${data.getUint8(1)}.${data.getUint8(2)}`
@@ -229,7 +325,8 @@ export default class Msp {
         return {
           boardIdentifier:
             String.fromCharCode(...payload.slice(0, 4)),
-          boardVersion: length >= 6 ? data.getUint16(4, true) : 0
+          boardVersion:
+            length >= 6 ? data.getUint16(4, true) : 0
         };
 
       case MSP.BUILD_INFO:
@@ -239,6 +336,7 @@ export default class Msp {
 
       case MSP.STATUS:
         if (length < 11) return null;
+
         return {
           cycleTime: data.getUint16(0, true),
           i2cError: data.getUint16(2, true),
@@ -249,19 +347,24 @@ export default class Msp {
 
       case MSP.MOTOR: {
         const motors = [];
+
         for (let i = 0; i + 1 < length; i += 2) {
           motors.push(data.getUint16(i, true));
         }
+
         return motors;
       }
 
       case MSP.FEATURE_CONFIG: {
         if (length < 4) return null;
+
         const bits = data.getUint32(0, true);
         const result = {};
 
         FEATURES.forEach((name, index) => {
-          if (name) result[name] = !!(bits & (1 << index));
+          if (name) {
+            result[name] = !!(bits & (1 << index));
+          }
         });
 
         return result;
@@ -269,6 +372,7 @@ export default class Msp {
 
       case MSP.BATTERY_STATE:
         if (length < 8) return null;
+
         return {
           cellCount: data.getUint8(0),
           capacity: data.getUint16(1, true),
@@ -279,6 +383,7 @@ export default class Msp {
 
       case MSP.UID:
         if (length < 12) return null;
+
         return {
           uid: [
             data.getUint32(0, true),
@@ -289,7 +394,9 @@ export default class Msp {
 
       case MSP.SET_PASSTHROUGH:
         return {
-          connectedESCs: length ? data.getUint8(0) : 0
+          connectedESCs: length
+            ? data.getUint8(0)
+            : 0
         };
 
       default:
@@ -347,9 +454,12 @@ export default class Msp {
 
   spinMotor(motor, speed) {
     this.motorsSpinning = true;
+
     const offset = (motor - 1) * 2;
+
     this.speedBufView[offset] = speed & 0xFF;
     this.speedBufView[offset + 1] = speed >> 8;
+
     return this.setMotor(this.speedBufView);
   }
 
@@ -367,7 +477,10 @@ export default class Msp {
   async stopAllMotors() {
     if (this.motorsSpinning) {
       const features = await this.getFeatures();
-      return this.spinAllMotors(features && features["3D"] ? 1500 : 0);
+
+      return this.spinAllMotors(
+        features && features["3D"] ? 1500 : 0
+      );
     }
   }
 }
