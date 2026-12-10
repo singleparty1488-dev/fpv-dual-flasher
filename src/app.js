@@ -642,7 +642,7 @@ if ($("escDetectBtn")) {
       }
 
       if (count === 0) {
-                if ($("escMemoryReadBtn")) {
+                        if ($("escMemoryReadBtn")) {
           $("escMemoryReadBtn").disabled = true;
         }
 
