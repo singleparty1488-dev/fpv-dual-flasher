@@ -291,7 +291,55 @@ export default class FourWay {
       deviceInfo: this.deviceInfo
     };
   }
+  async scanEscs(count) {
+    if (!this.interfaceReady) {
+      throw new Error("Сначала необходимо инициализировать 4-Way интерфейс.");
+    }
 
+    if (
+      !Number.isInteger(count) ||
+      count < 0 ||
+      count > 8
+    ) {
+      throw new Error("Некорректное количество ESC.");
+    }
+
+    const results = [];
+
+    for (let index = 0; index < count; index++) {
+      try {
+        const result = await this.initialize(index);
+
+        results.push({
+          index,
+          motor: index + 1,
+          detected: true,
+          deviceInfo: result.deviceInfo,
+          error: null
+        });
+
+      } catch (error) {
+        results.push({
+          index,
+          motor: index + 1,
+          detected: false,
+          deviceInfo: null,
+          error: error.message
+        });
+
+        this.initialized = false;
+        this.escIndex = null;
+        this.deviceInfo = null;
+      }
+    }
+
+    return {
+      total: count,
+      detected: results.filter(item => item.detected).length,
+      failed: results.filter(item => !item.detected).length,
+      escs: results
+    };
+  }
   ensureInitialized() {
     if (!this.initialized) {
       throw new Error("Сначала необходимо инициализировать ESC.");
