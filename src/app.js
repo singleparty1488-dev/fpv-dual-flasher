@@ -14,6 +14,7 @@ let readTask = null;
 let pending = null;
 let rxBuffer = [];
 let escTransport = null;
+let msp = null;
 const firmwareFiles = { fc: null, esc: null };
 
 function log(text) {
