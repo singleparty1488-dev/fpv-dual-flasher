@@ -737,17 +737,11 @@ if ($("escMemoryReadBtn")) {
         $("escMemoryReadBtn").disabled = true;
       }
 
-            if ($("escMemoryReadBtn")) {
-        $("escMemoryReadBtn").disabled = true;
-      }
-
       if ($("escMemoryResult")) {
         $("escMemoryResult").textContent =
           "Обнаружение ESC завершилось ошибкой.";
       }
 
-      log("Ошибка 4-Way: " + error.message);
-      log("Ошибка 4-Way: " + error.message);
       log("Ошибка 4-Way: " + error.message);
 
       if (fourWay && $("escExitBtn")) {
