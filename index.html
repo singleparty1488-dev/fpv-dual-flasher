@@ -1,112 +1,265 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17142b">
 <title>FPV Dual Flasher</title>
+
 <style>
-:root{--bg:#17142b;--panel:#24203e;--text:#fff8ec;--muted:#b9b3d0;--line:#655d88;--pink:#ff6b9d;--green:#7be0a4;--yellow:#ffe27a;--red:#ff9292}
-*{box-sizing:border-box}
-body{margin:0;padding:16px;max-width:1000px;margin:auto;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Arial}
-h1{font-size:28px;margin:8px 0}
-h2{font-size:19px;margin:24px 0 8px}
-p{margin:8px 0}
-.muted,.sub{color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.card,.panel{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:13px}
-.card{cursor:pointer;text-align:left;color:var(--text);font:inherit}
-.card b{display:block}
-.card .emoji{font-size:28px}
-.panel{margin-top:10px}
-button,select{font:inherit}
-.btn{border:2px solid var(--line);border-radius:12px;padding:10px 13px;background:#302a50;color:var(--text);font-weight:700;cursor:pointer}
-.btn.primary{background:var(--pink);color:#241326;border-color:var(--pink)}
-.btn.green{background:var(--green);color:#102b1c;border-color:var(--green)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
-.status{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:5px 10px;font-size:13px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#999;margin-right:5px}
-.good{background:var(--green)}.warn{background:var(--yellow)}.bad{background:var(--red)}
-select{width:100%;max-width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#17142b;color:var(--text);margin:8px 0}
-.note,.success,.error{padding:11px;border-radius:11px;margin-top:10px}
-.note{background:#453b22;color:#fff0bd}
-.success{background:#173c2b;color:#b9ffd2}
-.error{background:#481f2a;color:#ffd0d0}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#100e20;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:100px;font-size:12px}
-.small{font-size:12px}
-hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+:root {
+  --bg:#17142b;
+  --panel:#24203e;
+  --text:#fff8ec;
+  --muted:#b9b3d0;
+  --line:#655d88;
+  --pink:#ff6b9d;
+  --green:#7be0a4;
+  --yellow:#ffe27a;
+  --red:#ff9292;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  padding:16px;
+  max-width:1000px;
+  margin-inline:auto;
+  background:var(--bg);
+  color:var(--text);
+  font:15px/1.5 system-ui,-apple-system,Arial;
+}
+h1 { font-size:28px; margin:8px 0; }
+h2 { font-size:19px; margin:24px 0 8px; }
+h3 { font-size:16px; }
+p { margin:8px 0; }
+.sub,.muted { color:var(--muted); }
+.grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+@media(min-width:700px) {
+  .grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+.card,.panel {
+  border:2px solid var(--line);
+  border-radius:16px;
+  background:var(--panel);
+  padding:13px;
+}
+.card {
+  cursor:pointer;
+  text-align:left;
+  color:var(--text);
+  font:inherit;
+}
+.card b { display:block; }
+.card .emoji { font-size:28px; }
+.panel { margin-top:10px; }
+button,select,input { font:inherit; }
+.btn {
+  border:2px solid var(--line);
+  border-radius:12px;
+  padding:10px 13px;
+  background:#302a50;
+  color:var(--text);
+  font-weight:700;
+  cursor:pointer;
+}
+.btn.primary {
+  background:var(--pink);
+  color:#241326;
+  border-color:var(--pink);
+}
+.btn.green {
+  background:var(--green);
+  color:#102b1c;
+  border-color:var(--green);
+}
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.row {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:9px;
+}
+.status {
+  display:inline-block;
+  border:1px solid var(--line);
+  border-radius:30px;
+  padding:5px 10px;
+  font-size:13px;
+}
+.dot {
+  display:inline-block;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:#999;
+  margin-right:5px;
+}
+.good { background:var(--green); }
+.warn { background:var(--yellow); }
+.bad { background:var(--red); }
+select {
+  width:100%;
+  max-width:100%;
+  padding:11px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:#17142b;
+  color:var(--text);
+  margin:8px 0;
+}
+input[type=file] {
+  display:block;
+  max-width:100%;
+  margin:10px 0;
+  padding:8px;
+  background:#17142b;
+  color:var(--text);
+  border-radius:8px;
+}
+.note,.success,.error {
+  padding:11px;
+  border-radius:11px;
+  margin-top:10px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.note { background:#453b22; color:#fff0bd; }
+.success { background:#173c2b; color:#b9ffd2; }
+.error { background:#481f2a; color:#ffd0d0; }
+pre {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  background:#100e20;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:12px;
+  min-height:100px;
+  font-size:12px;
+}
+.small { font-size:12px; }
+hr {
+  border:0;
+  border-top:1px solid var(--line);
+  margin:16px 0;
+}
 </style>
 </head>
+
 <body>
 
 <h1>✈️ FPV Dual Flasher</h1>
 <p class="sub">Аэродром прошивок · диагностика FC и ESC · Browser Platform</p>
 
 <div class="grid">
-<button class="card" data-info="USB Device Manager — запрос доступа к последовательному порту и выбор подключённого устройства."><span class="emoji">🧑‍✈️</span><b>USB Device Manager</b><span class="small muted">Обнаружение устройств</span></button>
-<button class="card" data-info="FC Flasher — будущий модуль работы с Betaflight MSP и DFU. Сейчас доступна только проверка MSP."><span class="emoji">🧑‍🔧</span><b>FC Flasher</b><span class="small muted">Betaflight / MSP / DFU</span></button>
-<button class="card" data-info="ESC Flasher — будущая интеграция проверенных инструментов BLHeli_S, Bluejay и AM32."><span class="emoji">🔧</span><b>ESC Flasher</b><span class="small muted">BLHeli_S / Bluejay / AM32</span></button>
-<button class="card" data-info="Dual Engine — будущая координация двух независимых физических каналов."><span class="emoji">⚙️</span><b>Dual Engine</b><span class="small muted">Режим Both</span></button>
+  <button class="card" data-info="USB Device Manager — обнаружение последовательного порта и выбор подключённого устройства.">
+    <span class="emoji">🧑‍✈️</span>
+    <b>USB Device Manager</b>
+    <span class="small muted">Обнаружение устройств</span>
+  </button>
+
+  <button class="card" data-info="FC Flasher — будущая интеграция проверенного движка прошивки FC. Сейчас доступна проверка MSP.">
+    <span class="emoji">🧑‍🔧</span>
+    <b>FC Flasher</b>
+    <span class="small muted">Betaflight / MSP / DFU</span>
+  </button>
+
+  <button class="card" data-info="ESC Flasher — будущая интеграция проверенных движков BLHeli_S, Bluejay и AM32 через FC Passthrough.">
+    <span class="emoji">🔧</span>
+    <b>ESC Flasher</b>
+    <span class="small muted">BLHeli_S / Bluejay / AM32</span>
+  </button>
+
+  <button class="card" data-info="Dual Engine — будущая автоматическая последовательность FC → ESC через один USB-сеанс, где это поддерживается оборудованием.">
+    <span class="emoji">⚙️</span>
+    <b>Dual Engine</b>
+    <span class="small muted">Режим Both</span>
+  </button>
 </div>
 
-<div class="panel" id="cardInfo">Выбери модуль, чтобы узнать его назначение.</div>
+<div class="panel" id="cardInfo">
+  Выбери модуль, чтобы узнать его назначение.
+</div>
 
 <h2>1. Совместимость браузера</h2>
 <div class="panel">
-<div class="row">
-<span class="status"><span id="serialDot" class="dot"></span><span id="serialStatus">Проверка Web Serial…</span></span>
-<span class="status"><span id="secureDot" class="dot"></span><span id="secureStatus">Проверка HTTPS…</span></span>
-</div>
-<p id="browserAdvice" class="sub"></p>
-<div class="note">Для реального USB/COM-подключения используй Chrome или Edge на компьютере. На iPhone Safari этот API не поддерживает.</div>
+  <div class="row">
+    <span class="status">
+      <span id="serialDot" class="dot"></span>
+      <span id="serialStatus">Проверка Web Serial…</span>
+    </span>
+    <span class="status">
+      <span id="secureDot" class="dot"></span>
+      <span id="secureStatus">Проверка HTTPS…</span>
+    </span>
+  </div>
+  <p id="browserAdvice" class="sub"></p>
+  <div class="note">
+    Для реального USB/COM-подключения используй Chrome или Edge на компьютере. iPhone Safari не поддерживает Web Serial.
+  </div>
 </div>
 
 <h2>2. USB Device Manager</h2>
 <div class="panel">
-<p class="sub">Подключи полётник USB-кабелем напрямую или через исправный USB-хаб. Закрой Betaflight Configurator и другие программы, которые могут занимать порт.</p>
-<div class="row">
-<button class="btn primary" id="chooseBtn">＋ Выбрать USB/COM-порт</button>
-<button class="btn" id="refreshBtn">Обновить</button>
-</div>
-<label for="portSelect">Выбранное устройство:</label>
-<select id="portSelect">
-<option value="">Сначала выбери порт</option>
-</select>
-<div id="deviceInfo" class="muted small">Устройство ещё не выбрано.</div>
-<div id="connectionMessage"></div>
+  <p class="sub">
+    Подключи полётник USB-кабелем напрямую или через исправный USB-хаб. Закрой Betaflight Configurator и другие программы, которые могут занимать порт.
+  </p>
+
+  <div class="row">
+    <button class="btn primary" id="chooseBtn">＋ Выбрать USB/COM-порт</button>
+    <button class="btn" id="refreshBtn">Обновить</button>
+  </div>
+
+  <label for="portSelect">Выбранное устройство:</label>
+  <select id="portSelect">
+    <option value="">Сначала выбери порт</option>
+  </select>
+
+  <div id="deviceInfo" class="muted small">Устройство ещё не выбрано.</div>
+  <div id="connectionMessage"></div>
 </div>
 
 <h2>3. Проверка FC через Betaflight MSP</h2>
 <div class="panel">
-<p>Проверка отправляет три стандартных запроса чтения:</p>
-<ul>
-<li>MSP_API_VERSION — версия API.</li>
-<li>MSP_FC_VARIANT — идентификатор семейства прошивки.</li>
-<li>MSP_FC_VERSION — версия прошивки.</li>
-</ul>
-<div class="row">
-<button class="btn green" id="detectBtn" disabled>Определить Betaflight</button>
-<button class="btn" id="closeBtn" disabled>Закрыть порт</button>
-</div>
-<div id="detectResult" aria-live="polite"></div>
-<div class="note">Проверка не меняет настройки и не записывает прошивку. Скорость соединения — 115200 бод. Это стартовая проверка MSP, а не универсальный драйвер всех FC.</div>
+  <p>Проверка отправляет три стандартных запроса чтения:</p>
+  <ul>
+    <li>MSP_API_VERSION — версия API.</li>
+    <li>MSP_FC_VARIANT — идентификатор семейства прошивки.</li>
+    <li>MSP_FC_VERSION — версия прошивки.</li>
+  </ul>
+
+  <div class="row">
+    <button class="btn green" id="detectBtn" disabled>Определить Betaflight</button>
+    <button class="btn" id="closeBtn" disabled>Закрыть порт</button>
+  </div>
+
+  <div id="detectResult" aria-live="polite"></div>
+
+  <div class="note">
+    Проверка не меняет настройки и не записывает прошивку. Скорость соединения — 115200 бод. Это базовая проверка MSP, а не универсальный драйвер всех FC.
+  </div>
 </div>
 
 <h2>4. Разделение FC / ESC</h2>
 <div class="panel">
-<div class="row">
-<span class="status"><span class="dot warn"></span>FC: <b id="fcState">не проверен</b></span>
-<span class="status"><span class="dot warn"></span>ESC: <b id="escState">не проверен</b></span>
+  <div class="row">
+    <span class="status"><span class="dot warn"></span>FC: <b id="fcState">не проверен</b></span>
+    <span class="status"><span class="dot warn"></span>ESC: <b id="escState">не проверен</b></span>
+  </div>
+  <p class="sub">
+    ESC пока не опрашивается и не прошивается. Для него потребуется отдельная проверенная реализация протокола и подключение через FC Passthrough.
+  </p>
 </div>
-<p class="sub">ESC пока не опрашивается и не прошивается. Для него потребуется отдельная проверенная реализация протокола и определение способа подключения.</p>
-</div>
-
 
 <h2>5. Firmware Manager — локальные прошивки</h2>
 <div class="panel">
-  <p class="sub">Выбери отдельные файлы для полётного контроллера и регуляторов. Файлы останутся локально на компьютере.</p>
+  <p class="sub">
+    Выбери отдельные файлы для полётного контроллера и регуляторов. Файлы читаются локально в браузере и не отправляются на сервер.
+  </p>
 
   <h3>FC Firmware</h3>
   <input type="file" id="fcFirmwareFile" accept=".hex,.bin,.dfu">
@@ -123,340 +276,473 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="row">
     <button class="btn green" id="checkFirmwareBtn">Проверить оба файла</button>
   </div>
+
   <div id="firmwareCheckResult"></div>
-  <div class="note">SHA-256 подтверждает целостность выбранного файла, но не совместимость с конкретной платой. До подключения проверенных движков записи прошивка не выполняется.</div>
+
+  <div class="note">
+    SHA-256 позволяет проверить идентичность содержимого файла, но не подтверждает его совместимость с платой. Проверка формата и расширения не равна проверке target. Запись прошивки пока отключена.
+  </div>
 </div>
-<h2>5. Mock Mode — симулятор</h2>
+
+<h2>6. Mock Mode — симулятор</h2>
 <div class="panel">
-<div class="row">
-<button class="btn green" id="mockBtn">Запустить тест</button>
-<button class="btn" id="clearBtn">Очистить журнал</button>
-<span class="status"><span class="dot good"></span>MOCK MODE</span>
-</div>
-<pre id="log">[SYSTEM] FPV Dual Flasher запущен.
+  <div class="row">
+    <button class="btn green" id="mockBtn">Запустить тест</button>
+    <button class="btn" id="clearBtn">Очистить журнал</button>
+    <span class="status"><span class="dot good"></span>MOCK MODE</span>
+  </div>
+
+  <pre id="log">[SYSTEM] FPV Dual Flasher запущен.
 [INFO] Реальные операции прошивки отключены.</pre>
 </div>
 
-<h2>6. Статус разработки</h2>
+<h2>7. Статус разработки</h2>
 <div class="panel">
-<p>✅ Интерфейс и адаптация под мобильные устройства.</p>
-<p>✅ Запрос доступа к USB/COM через Web Serial.</p>
-<p>✅ Получение VID/PID, если браузер их предоставляет.</p>
-<p>✅ Базовая проверка идентификации Betaflight через MSP.</p>
-<p>⏳ Универсальное определение других FC и загрузчиков.</p>
-<p>⏳ DFU и реальная прошивка FC.</p>
-<p>⏳ BLHeli_S / Bluejay / AM32.</p>
-<p>⏳ Dual Engine и безопасная последовательность FC → ESC.</p>
-<div class="error">В этой версии нет функций записи прошивки. Не считай обнаружение COM-порта подтверждением совместимости устройства.</div>
+  <p>✅ Интерфейс и адаптация под мобильные устройства.</p>
+  <p>✅ Запрос доступа к USB/COM через Web Serial.</p>
+  <p>✅ Получение VID/PID, если браузер их предоставляет.</p>
+  <p>✅ Базовая проверка идентификации Betaflight через MSP.</p>
+  <p>✅ Локальная загрузка файлов FC и ESC.</p>
+  <p>✅ Вычисление SHA-256 выбранных файлов.</p>
+  <p>⏳ Проверка совместимости файлов с конкретными targets.</p>
+  <p>⏳ DFU и реальная прошивка FC.</p>
+  <p>⏳ BLHeli_S / Bluejay / AM32 через FC Passthrough.</p>
+  <p>⏳ Автоматическая последовательность FC → ESC.</p>
+
+  <div class="error">
+    В этой версии нет функций записи прошивки. Не считай обнаружение COM-порта или вычисление SHA-256 подтверждением совместимости устройства.
+  </div>
 </div>
 
 <script>
 (function(){
 "use strict";
-const $=id=>document.getElementById(id);
-let ports=[];
-let selectedPort=null;
-let activePort=null;
-let reader=null;
-let writer=null;
-let readTask=null;
-let pending=null;
-let rxBuffer=[];
 
-function log(message){
- const stamp=new Date().toLocaleTimeString();
- $("log").textContent+="\n["+stamp+"] "+message;
-}
-function message(target,text,type){
- const el=$(target);
- el.className=type||"";
- el.textContent=text;
-}
-function hex(value){
- return "0x"+value.toString(16).padStart(4,"0").toUpperCase();
+const $ = id => document.getElementById(id);
+
+let ports = [];
+let selectedPort = null;
+let activePort = null;
+let reader = null;
+let writer = null;
+let readTask = null;
+let pending = null;
+let rxBuffer = [];
+
+function log(text) {
+  const stamp = new Date().toLocaleTimeString();
+  $("log").textContent += "\n[" + stamp + "] " + text;
 }
 
-document.querySelectorAll(".card").forEach(card=>{
- card.addEventListener("click",()=>{
-  $("cardInfo").textContent=card.dataset.info;
- });
+function message(target,text,type) {
+  const el = $(target);
+  el.className = type || "";
+  el.textContent = text;
+}
+
+function hex(value) {
+  return "0x" + value.toString(16).padStart(4,"0").toUpperCase();
+}
+
+/* Информация о карточках */
+
+document.querySelectorAll(".card").forEach(card => {
+  card.addEventListener("click",() => {
+    $("cardInfo").textContent = card.dataset.info;
+  });
 });
 
-const hasSerial=!!navigator.serial;
-const secure=window.isSecureContext;
-$("serialDot").className="dot "+(hasSerial?"good":"bad");
-$("serialStatus").textContent=hasSerial?"Web Serial доступен":"Web Serial недоступен";
-$("secureDot").className="dot "+(secure?"good":"bad");
-$("secureStatus").textContent=secure?"HTTPS / Secure Context":"Нет защищённого контекста";
-$("browserAdvice").textContent=hasSerial&&secure
- ?"Браузер поддерживает Web Serial и защищённое соединение. Можно попробовать подключить устройство."
- :"Для физического подключения нужны поддерживаемый браузер и HTTPS. Открой сайт в Chrome или Edge на ПК.";
+/* Проверка браузера */
 
-function portInfo(port){
- try{return port.getInfo?port.getInfo():{};}catch(e){return {};}
+const hasSerial = !!navigator.serial;
+const secure = window.isSecureContext;
+
+$("serialDot").className = "dot " + (hasSerial ? "good" : "bad");
+$("serialStatus").textContent = hasSerial ? "Web Serial доступен" : "Web Serial недоступен";
+
+$("secureDot").className = "dot " + (secure ? "good" : "bad");
+$("secureStatus").textContent = secure ? "HTTPS / Secure Context" : "Нет защищённого контекста";
+
+$("browserAdvice").textContent = hasSerial && secure
+  ? "Браузер поддерживает Web Serial и защищённое соединение. Можно попробовать подключить устройство."
+  : "Для физического подключения нужны поддерживаемый браузер и HTTPS. Открой сайт в Chrome или Edge на ПК.";
+
+/* USB Device Manager */
+
+function portInfo(port) {
+  try {
+    return port.getInfo ? port.getInfo() : {};
+  } catch(e) {
+    return {};
+  }
 }
-function renderPorts(){
- const select=$("portSelect");
- select.innerHTML="";
- if(!ports.length){
-  select.add(new Option("Сначала выбери порт",""));
-  selectedPort=null;
-  $("deviceInfo").textContent="Нет выбранных устройств.";
-  $("detectBtn").disabled=true;
-  return;
- }
- ports.forEach((port,index)=>{
-  const info=portInfo(port);
-  const label="Порт "+(index+1)+" · VID "+(info.usbVendorId==null?"?":hex(info.usbVendorId))+" · PID "+(info.usbProductId==null?"?":hex(info.usbProductId));
-  select.add(new Option(label,String(index)));
- });
- select.value="0";
- selectedPort=ports[0];
- showSelected();
+
+function renderPorts() {
+  const select = $("portSelect");
+  select.innerHTML = "";
+
+  if (!ports.length) {
+    select.add(new Option("Сначала выбери порт",""));
+    selectedPort = null;
+    $("deviceInfo").textContent = "Нет выбранных устройств.";
+    $("detectBtn").disabled = true;
+    return;
+  }
+
+  ports.forEach((port,index) => {
+    const info = portInfo(port);
+    const label =
+      "Порт " + (index+1) +
+      " · VID " + (info.usbVendorId == null ? "?" : hex(info.usbVendorId)) +
+      " · PID " + (info.usbProductId == null ? "?" : hex(info.usbProductId));
+
+    select.add(new Option(label,String(index)));
+  });
+
+  select.value = "0";
+  selectedPort = ports[0];
+  showSelected();
 }
-function showSelected(){
- const index=Number($("portSelect").value);
- selectedPort=Number.isInteger(index)?ports[index]:null;
- if(!selectedPort){
-  $("deviceInfo").textContent="Устройство не выбрано.";
-  $("detectBtn").disabled=true;
-  return;
- }
- const info=portInfo(selectedPort);
- $("deviceInfo").textContent="VID: "+(info.usbVendorId==null?"не сообщается":hex(info.usbVendorId))+" · PID: "+(info.usbProductId==null?"не сообщается":hex(info.usbProductId));
- $("detectBtn").disabled=!!activePort;
+
+function showSelected() {
+  const index = Number($("portSelect").value);
+  selectedPort = Number.isInteger(index) ? ports[index] : null;
+
+  if (!selectedPort) {
+    $("deviceInfo").textContent = "Устройство не выбрано.";
+    $("detectBtn").disabled = true;
+    return;
+  }
+
+  const info = portInfo(selectedPort);
+
+  $("deviceInfo").textContent =
+    "VID: " + (info.usbVendorId == null ? "не сообщается" : hex(info.usbVendorId)) +
+    " · PID: " + (info.usbProductId == null ? "не сообщается" : hex(info.usbProductId));
+
+  $("detectBtn").disabled = !!activePort;
 }
+
 $("portSelect").addEventListener("change",showSelected);
 
-$("chooseBtn").addEventListener("click",async()=>{
- if(!hasSerial){
-  message("connectionMessage","Web Serial недоступен. Открой сайт в Chrome или Edge на компьютере.","error");
-  return;
- }
- if(!secure){
-  message("connectionMessage","Для Web Serial требуется HTTPS.","error");
-  return;
- }
- try{
-  const port=await navigator.serial.requestPort();
-  if(!ports.includes(port))ports.push(port);
-  renderPorts();
-  message("connectionMessage","Доступ к порту разрешён. Теперь можно запустить проверку Betaflight.","success");
-  log("Пользователь выбрал последовательный порт.");
- }catch(error){
-  if(error.name==="NotFoundError"){
-   log("Выбор порта отменён.");
-  }else{
-   message("connectionMessage","Ошибка выбора порта: "+error.message,"error");
-   log("Ошибка выбора порта: "+error.message);
+$("chooseBtn").addEventListener("click",async() => {
+  if (!hasSerial) {
+    message("connectionMessage","Web Serial недоступен. Открой сайт в Chrome или Edge на компьютере.","error");
+    return;
   }
- }
+
+  if (!secure) {
+    message("connectionMessage","Для Web Serial требуется HTTPS.","error");
+    return;
+  }
+
+  try {
+    const port = await navigator.serial.requestPort();
+
+    if (!ports.includes(port)) ports.push(port);
+
+    renderPorts();
+
+    message("connectionMessage","Доступ к порту разрешён. Теперь можно запустить проверку Betaflight.","success");
+    log("Пользователь выбрал последовательный порт.");
+
+  } catch(error) {
+    if (error.name === "NotFoundError") {
+      log("Выбор порта отменён.");
+    } else {
+      message("connectionMessage","Ошибка выбора порта: " + error.message,"error");
+      log("Ошибка выбора порта: " + error.message);
+    }
+  }
 });
 
-$("refreshBtn").addEventListener("click",async()=>{
- if(!hasSerial)return;
- try{
-  ports=await navigator.serial.getPorts();
-  renderPorts();
-  log("Обновлён список разрешённых портов: "+ports.length);
- }catch(error){
-  message("connectionMessage","Не удалось обновить список: "+error.message,"error");
- }
+$("refreshBtn").addEventListener("click",async() => {
+  if (!hasSerial) return;
+
+  try {
+    ports = await navigator.serial.getPorts();
+    renderPorts();
+    log("Обновлён список разрешённых портов: " + ports.length);
+  } catch(error) {
+    message("connectionMessage","Не удалось обновить список: " + error.message,"error");
+  }
 });
-if(hasSerial){
- navigator.serial.addEventListener("connect",async()=>{
-  ports=await navigator.serial.getPorts();
-  renderPorts();
-  log("Обнаружено подключение USB-устройства.");
- });
- navigator.serial.addEventListener("disconnect",async()=>{
-  ports=await navigator.serial.getPorts();
-  renderPorts();
-  log("USB-устройство отключено.");
- });
- navigator.serial.getPorts().then(list=>{
-  ports=list;
-  renderPorts();
- }).catch(error=>log("Не удалось получить список портов: "+error.message));
-}
 
-function xor(bytes){
- let result=0;
- for(const value of bytes)result^=value;
- return result;
-}
-function makeMspRequest(command,payload=[]){
- const body=[payload.length,command,...payload];
- return new Uint8Array([36,77,60,...body,xor(body)]);
-}
-function rejectPending(error){
- if(!pending)return;
- clearTimeout(pending.timer);
- const current=pending;
- pending=null;
- current.reject(error);
-}
-function parseIncoming(chunk){
- for(const byte of chunk)rxBuffer.push(byte);
- while(rxBuffer.length>=6){
-  let start=rxBuffer.indexOf(36);
-  if(start<0){rxBuffer=[];return;}
-  if(start>0)rxBuffer.splice(0,start);
-  if(rxBuffer.length<3)return;
-  if(rxBuffer[1]!==77||(rxBuffer[2]!==62&&rxBuffer[2]!==33)){
-   rxBuffer.shift();
-   continue;
-  }
-  if(rxBuffer.length<6)return;
-  const size=rxBuffer[3];
-  const total=size+6;
-  if(rxBuffer.length<total)return;
-  const frame=rxBuffer.slice(0,total);
-  const direction=frame[2];
-  const command=frame[4];
-  const payload=frame.slice(5,5+size);
-  const checksum=frame[5+size];
-  const calculated=xor(frame.slice(3,5+size));
-  rxBuffer.splice(0,total);
-  if(checksum!==calculated){
-   log("Получен MSP-кадр с неверной контрольной суммой.");
-   continue;
-  }
-  if(!pending||pending.command!==command)continue;
-  if(direction===33){
-   rejectPending(new Error("Контроллер вернул MSP error для команды "+command));
-  }else{
-   const current=pending;
-   clearTimeout(current.timer);
-   pending=null;
-   current.resolve(new Uint8Array(payload));
-  }
- }
-}
-async function readLoop(){
- try{
-  while(activePort&&reader){
-   const result=await reader.read();
-   if(result.done)break;
-   if(result.value)parseIncoming(result.value);
-  }
- }catch(error){
-  if(pending)rejectPending(new Error("Ошибка чтения порта: "+error.message));
- }
-}
-function requestMsp(command,timeout=1800){
- if(!writer)return Promise.reject(new Error("Порт не открыт."));
- if(pending)return Promise.reject(new Error("Предыдущий запрос ещё выполняется."));
- return new Promise(async(resolve,reject)=>{
-  const timer=setTimeout(()=>{
-   if(pending&&pending.command===command){
-    pending=null;
-    reject(new Error("Нет ответа на MSP-команду "+command+". Проверь подключение, протокол и скорость."));
-   }
-  },timeout);
-  pending={command,resolve,reject,timer};
-  try{
-   await writer.write(makeMspRequest(command));
-  }catch(error){
-   rejectPending(new Error("Не удалось отправить MSP-запрос: "+error.message));
-  }
- });
-}
-function readU16(data,offset){
- return data[offset]|(data[offset+1]<<8);
-}
-async function identifyBetaflight(){
- const api=await requestMsp(1);
- if(api.length<3)throw new Error("Некорректный ответ MSP_API_VERSION.");
- const protocolVersion=api[0];
- const apiMajor=api[1];
- const apiMinor=api[2];
-
- const variant=await requestMsp(2);
- if(variant.length!==4)throw new Error("Некорректный ответ MSP_FC_VARIANT.");
- const variantName=String.fromCharCode(...variant);
-
- const version=await requestMsp(3);
- if(version.length<3)throw new Error("Некорректный ответ MSP_FC_VERSION.");
- const firmwareVersion=version[0]+"."+version[1]+"."+version[2];
-
- return {protocolVersion,apiMajor,apiMinor,variantName,firmwareVersion};
-}
-
-$("detectBtn").addEventListener("click",async()=>{
- if(!selectedPort||activePort)return;
- $("detectBtn").disabled=true;
- $("chooseBtn").disabled=true;
- message("detectResult","Открываю порт и отправляю только запросы чтения…","note");
- $("fcState").textContent="проверка…";
- log("Начало безопасной проверки MSP.");
- try{
-  await selectedPort.open({
-   baudRate:115200,
-   dataBits:8,
-   stopBits:1,
-   parity:"none",
-   flowControl:"none"
+if (hasSerial) {
+  navigator.serial.addEventListener("connect",async() => {
+    ports = await navigator.serial.getPorts();
+    renderPorts();
+    log("Обнаружено подключение USB-устройства.");
   });
-  activePort=selectedPort;
-  rxBuffer=[];
-  reader=activePort.readable.getReader();
-  writer=activePort.writable.getWriter();
-  readTask=readLoop();
 
-  const result=await identifyBetaflight();
-  const isBetaflight=result.variantName==="BTFL";
-  const details=
-   "Семейство FC: "+result.variantName+"\n"+
-   "Версия прошивки: "+result.firmwareVersion+"\n"+
-   "MSP protocol: "+result.protocolVersion+"\n"+
-   "API version: "+result.apiMajor+"."+result.apiMinor;
+  navigator.serial.addEventListener("disconnect",async() => {
+    ports = await navigator.serial.getPorts();
+    renderPorts();
+    log("USB-устройство отключено.");
+  });
 
-  message("detectResult",
-   (isBetaflight?"Betaflight обнаружен.\n":"Ответ MSP получен, но это не подтверждённый Betaflight.\n")+details,
-   isBetaflight?"success":"note");
-  $("fcState").textContent=isBetaflight?"Betaflight обнаружен":"MSP-устройство";
-  log("Ответ MSP получен. FC variant: "+result.variantName+", firmware: "+result.firmwareVersion+", API: "+result.apiMajor+"."+result.apiMinor);
-  $("closeBtn").disabled=false;
- }catch(error){
-  message("detectResult","Проверка не завершена: "+error.message,"error");
-  $("fcState").textContent="не определён";
-  log("Проверка MSP не удалась: "+error.message);
-  await closePort();
- }finally{
-  $("chooseBtn").disabled=false;
-  $("detectBtn").disabled=!selectedPort||!!activePort;
- }
+  navigator.serial.getPorts().then(list => {
+    ports = list;
+    renderPorts();
+  }).catch(error => {
+    log("Не удалось получить список портов: " + error.message);
+  });
+}
+
+/* Betaflight MSP */
+
+function xor(bytes) {
+  let result = 0;
+  for (const value of bytes) result ^= value;
+  return result;
+}
+
+function makeMspRequest(command,payload=[]) {
+  const body = [payload.length,command,...payload];
+  return new Uint8Array([36,77,60,...body,xor(body)]);
+}
+
+function rejectPending(error) {
+  if (!pending) return;
+
+  clearTimeout(pending.timer);
+  const current = pending;
+  pending = null;
+  current.reject(error);
+}
+
+function parseIncoming(chunk) {
+  for (const byte of chunk) rxBuffer.push(byte);
+
+  while (rxBuffer.length >= 6) {
+    let start = rxBuffer.indexOf(36);
+
+    if (start < 0) {
+      rxBuffer = [];
+      return;
+    }
+
+    if (start > 0) rxBuffer.splice(0,start);
+    if (rxBuffer.length < 3) return;
+
+    if (rxBuffer[1] !== 77 || (rxBuffer[2] !== 62 && rxBuffer[2] !== 33)) {
+      rxBuffer.shift();
+      continue;
+    }
+
+    if (rxBuffer.length < 6) return;
+
+    const size = rxBuffer[3];
+    const total = size + 6;
+
+    if (rxBuffer.length < total) return;
+
+    const frame = rxBuffer.slice(0,total);
+    const direction = frame[2];
+    const command = frame[4];
+    const payload = frame.slice(5,5+size);
+    const checksum = frame[5+size];
+    const calculated = xor(frame.slice(3,5+size));
+
+    rxBuffer.splice(0,total);
+
+    if (checksum !== calculated) {
+      log("Получен MSP-кадр с неверной контрольной суммой.");
+      continue;
+    }
+
+    if (!pending || pending.command !== command) continue;
+
+    if (direction === 33) {
+      rejectPending(new Error("Контроллер вернул MSP error для команды " + command));
+    } else {
+      const current = pending;
+      clearTimeout(current.timer);
+      pending = null;
+      current.resolve(new Uint8Array(payload));
+    }
+  }
+}
+
+async function readLoop() {
+  try {
+    while (activePort && reader) {
+      const result = await reader.read();
+      if (result.done) break;
+      if (result.value) parseIncoming(result.value);
+    }
+  } catch(error) {
+    if (pending) rejectPending(new Error("Ошибка чтения порта: " + error.message));
+  }
+}
+
+function requestMsp(command,timeout=1800) {
+  if (!writer) return Promise.reject(new Error("Порт не открыт."));
+  if (pending) return Promise.reject(new Error("Предыдущий запрос ещё выполняется."));
+
+  return new Promise(async(resolve,reject) => {
+    const timer = setTimeout(() => {
+      if (pending && pending.command === command) {
+        pending = null;
+        reject(new Error("Нет ответа на MSP-команду " + command + ". Проверь подключение, протокол и скорость."));
+      }
+    },timeout);
+
+    pending = {command,resolve,reject,timer};
+
+    try {
+      await writer.write(makeMspRequest(command));
+    } catch(error) {
+      rejectPending(new Error("Не удалось отправить MSP-запрос: " + error.message));
+    }
+  });
+}
+
+async function identifyBetaflight() {
+  const api = await requestMsp(1);
+
+  if (api.length < 3) {
+    throw new Error("Некорректный ответ MSP_API_VERSION.");
+  }
+
+  const protocolVersion = api[0];
+  const apiMajor = api[1];
+  const apiMinor = api[2];
+
+  const variant = await requestMsp(2);
+
+  if (variant.length !== 4) {
+    throw new Error("Некорректный ответ MSP_FC_VARIANT.");
+  }
+
+  const variantName = String.fromCharCode(...variant);
+
+  const version = await requestMsp(3);
+
+  if (version.length < 3) {
+    throw new Error("Некорректный ответ MSP_FC_VERSION.");
+  }
+
+  const firmwareVersion = version[0] + "." + version[1] + "." + version[2];
+
+  return {
+    protocolVersion,
+    apiMajor,
+    apiMinor,
+    variantName,
+    firmwareVersion
+  };
+}
+
+$("detectBtn").addEventListener("click",async() => {
+  if (!selectedPort || activePort) return;
+
+  $("detectBtn").disabled = true;
+  $("chooseBtn").disabled = true;
+
+  message("detectResult","Открываю порт и отправляю только запросы чтения…","note");
+  $("fcState").textContent = "проверка…";
+
+  log("Начало безопасной проверки MSP.");
+
+  try {
+    await selectedPort.open({
+      baudRate:115200,
+      dataBits:8,
+      stopBits:1,
+      parity:"none",
+      flowControl:"none"
+    });
+
+    activePort = selectedPort;
+    rxBuffer = [];
+
+    reader = activePort.readable.getReader();
+    writer = activePort.writable.getWriter();
+    readTask = readLoop();
+
+    const result = await identifyBetaflight();
+    const isBetaflight = result.variantName === "BTFL";
+
+    const details =
+      "Семейство FC: " + result.variantName + "\n" +
+      "Версия прошивки: " + result.firmwareVersion + "\n" +
+      "MSP protocol: " + result.protocolVersion + "\n" +
+      "API version: " + result.apiMajor + "." + result.apiMinor;
+
+    message(
+      "detectResult",
+      (isBetaflight ? "Betaflight обнаружен.\n" : "Ответ MSP получен, но это не подтверждённый Betaflight.\n") + details,
+      isBetaflight ? "success" : "note"
+    );
+
+    $("fcState").textContent = isBetaflight ? "Betaflight обнаружен" : "MSP-устройство";
+
+    log(
+      "Ответ MSP получен. FC variant: " + result.variantName +
+      ", firmware: " + result.firmwareVersion +
+      ", API: " + result.apiMajor + "." + result.apiMinor
+    );
+
+    $("closeBtn").disabled = false;
+
+  } catch(error) {
+    message("detectResult","Проверка не завершена: " + error.message,"error");
+    $("fcState").textContent = "не определён";
+    log("Проверка MSP не удалась: " + error.message);
+    await closePort();
+
+  } finally {
+    $("chooseBtn").disabled = false;
+    $("detectBtn").disabled = !selectedPort || !!activePort;
+  }
 });
 
-async function closePort(){
- if(pending)rejectPending(new Error("Соединение закрывается."));
- const oldPort=activePort;
- if(!oldPort)return;
- activePort=null;
- try{if(reader)await reader.cancel();}catch(e){}
- try{if(readTask)await readTask;}catch(e){}
- try{if(reader)reader.releaseLock();}catch(e){}
- try{if(writer)writer.releaseLock();}catch(e){}
- reader=null;writer=null;readTask=null;
- try{await oldPort.close();}catch(error){log("Закрытие порта: "+error.message);}
- $("closeBtn").disabled=true;
- $("detectBtn").disabled=!selectedPort;
- $("chooseBtn").disabled=false;
- log("Последовательный порт закрыт.");
+async function closePort() {
+  if (pending) rejectPending(new Error("Соединение закрывается."));
+
+  const oldPort = activePort;
+  if (!oldPort) return;
+
+  activePort = null;
+
+  try { if (reader) await reader.cancel(); } catch(e) {}
+  try { if (readTask) await readTask; } catch(e) {}
+  try { if (reader) reader.releaseLock(); } catch(e) {}
+  try { if (writer) writer.releaseLock(); } catch(e) {}
+
+  reader = null;
+  writer = null;
+  readTask = null;
+
+  try {
+    await oldPort.close();
+  } catch(error) {
+    log("Закрытие порта: " + error.message);
+  }
+
+  $("closeBtn").disabled = true;
+  $("detectBtn").disabled = !selectedPort;
+  $("chooseBtn").disabled = false;
+
+  log("Последовательный порт закрыт.");
 }
-$("closeBtn").addEventListener("click",
+
+$("closeBtn").addEventListener("click",closePort);
+
+/* Firmware Manager */
+
 const firmwareFiles = {
-  fc: null,
-  esc: null
+  fc:null,
+  esc:null
 };
 
-async function inspectFirmware(file, type) {
+async function inspectFirmware(file,type) {
   if (!file) throw new Error("Файл не выбран.");
 
   const allowed = type === "fc"
-    ? [".hex", ".bin", ".dfu"]
-    : [".hex", ".bin"];
+    ? [".hex",".bin",".dfu"]
+    : [".hex",".bin"];
 
   const extension = "." + file.name.split(".").pop().toLowerCase();
 
@@ -464,8 +750,8 @@ async function inspectFirmware(file, type) {
     throw new Error("Неподдерживаемое расширение файла: " + extension);
   }
 
-  if (file.size === 0 || file.size > 64 * 1024 * 1024) {
-    throw new Error("Недопустимый размер файла.");
+  if (file.size === 0 || file.size > 64*1024*1024) {
+    throw new Error("Недопустимый размер файла. Максимум 64 MB.");
   }
 
   if (!crypto.subtle) {
@@ -473,23 +759,24 @@ async function inspectFirmware(file, type) {
   }
 
   const buffer = await file.arrayBuffer();
-  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  const digest = await crypto.subtle.digest("SHA-256",buffer);
+
   const hash = Array.from(new Uint8Array(digest))
-    .map(b => b.toString(16).padStart(2, "0"))
+    .map(b => b.toString(16).padStart(2,"0"))
     .join("");
 
   return {
-    name: file.name,
-    size: file.size,
+    name:file.name,
+    size:file.size,
     extension,
     hash
   };
 }
 
 function formatBytes(bytes) {
-  return bytes < 1024 * 1024
-    ? (bytes / 1024).toFixed(1) + " KB"
-    : (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  return bytes < 1024*1024
+    ? (bytes/1024).toFixed(1) + " KB"
+    : (bytes/(1024*1024)).toFixed(2) + " MB";
 }
 
 async function selectFirmware(type) {
@@ -507,7 +794,7 @@ async function selectFirmware(type) {
   output.textContent = "Читаю файл и вычисляю SHA-256…";
 
   try {
-    const info = await inspectFirmware(file, type);
+    const info = await inspectFirmware(file,type);
     firmwareFiles[type] = info;
 
     output.textContent =
@@ -518,16 +805,17 @@ async function selectFirmware(type) {
       "\nСтатус: файл прочитан, совместимость ещё не подтверждена.";
 
     log(type.toUpperCase() + ": файл загружен, SHA-256 вычислен.");
-  } catch (error) {
+
+  } catch(error) {
     output.textContent = "Ошибка: " + error.message;
     log(type.toUpperCase() + ": " + error.message);
   }
 }
 
-$("fcFirmwareFile").addEventListener("change", () => selectFirmware("fc"));
-$("escFirmwareFile").addEventListener("change", () => selectFirmware("esc"));
+$("fcFirmwareFile").addEventListener("change",() => selectFirmware("fc"));
+$("escFirmwareFile").addEventListener("change",() => selectFirmware("esc"));
 
-$("checkFirmwareBtn").addEventListener("click", () => {
+$("checkFirmwareBtn").addEventListener("click",() => {
   const fc = firmwareFiles.fc;
   const esc = firmwareFiles.esc;
 
@@ -545,27 +833,37 @@ $("checkFirmwareBtn").addEventListener("click", () => {
     "Оба файла прочитаны. SHA-256 вычислен.\n" +
     "FC: " + fc.name + "\n" +
     "ESC: " + esc.name + "\n\n" +
-    "Это предварительная проверка файлов. Совместимость с платами не подтверждена. Запись прошивки пока отключена.",
+    "Это предварительная проверка файлов. Совместимость не подтверждена. Запись прошивки отключена.",
     "success"
   );
 
   log("Оба файла прошивок прошли предварительную проверку чтения и SHA-256.");
 });
-("mockBtn").addEventListener("click",()=>{
- log("[MOCK] Запущена симуляция.");
- log("[MOCK] Виртуальное FC обнаружено.");
- log("[MOCK] Виртуальное ESC обнаружено.");
- log("[MOCK] Проверка двух каналов симулирована.");
- log("[MOCK] Физические устройства не изменялись.");
-});
-$("clearBtn").addEventListener("click",()=>{
- $("log").textContent="[SYSTEM] Журнал очищен.";
+
+/* Mock Mode */
+
+$("mockBtn").addEventListener("click",() => {
+  log("[MOCK] Запущена симуляция.");
+  log("[MOCK] Виртуальное FC обнаружено.");
+  log("[MOCK] Виртуальное ESC обнаружено.");
+  log("[MOCK] Проверка двух каналов симулирована.");
+  log("[MOCK] Физические устройства не изменялись.");
 });
 
-window.addEventListener("beforeunload",()=>{
- if(activePort)try{activePort.close();}catch(e){}
+$("clearBtn").addEventListener("click",() => {
+  $("log").textContent = "[SYSTEM] Журнал очищен.";
 });
+
+/* Закрытие соединения при уходе со страницы */
+
+window.addEventListener("beforeunload",() => {
+  if (activePort) {
+    try { activePort.close(); } catch(e) {}
+  }
+});
+
 })();
 </script>
+
 </body>
 </html>
