@@ -678,8 +678,8 @@ if ($("escDetectBtn")) {
         "escResult",
         "4-Way интерфейс отвечает.\n" +
         "Протокол: " + interfaceInfo.protocolVersion + "\n" +
-        "Интерфейс: " + interfaceInfo.name + "\n" +
-        "Версия: " + interfaceInfo.version + "\n" +
+   "Интерфейс: " + interfaceInfo.interfaceName + "\n" +
+"Версия: " + interfaceInfo.interfaceVersion.join(".") + "\n" +
         "Обнаружено ESC: " + count,
         "success"
       );
