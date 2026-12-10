@@ -282,7 +282,21 @@ export default class FourWay {
     return this.interfaceName;
   }
 
-  async getInterfaceVersion() {
+    async getInterfaceVersion() {
+    const response = await this.command(
+      FOUR_WAY.INTERFACE_GET_VERSION
+    );
+
+    if (response.params.length !== 2) {
+      throw new Error(
+        "Некорректная версия интерфейса 4-Way: ожидалось 2 байта."
+      );
+    }
+
+    this.interfaceVersion = Array.from(response.params);
+
+    return this.interfaceVersion;
+  }
     const response = await this.command(
       FOUR_WAY.INTERFACE_GET_VERSION
     );
@@ -298,7 +312,22 @@ export default class FourWay {
     return this.interfaceVersion;
   }
 
-  async initializeInterface() {
+    async initializeInterface() {
+    await this.testAlive();
+
+    const protocolVersion = await this.getProtocolVersion();
+    const interfaceName = await this.getInterfaceName();
+    const interfaceVersion = await this.getInterfaceVersion();
+
+    this.interfaceReady = true;
+
+    return {
+      interfaceReady: true,
+      protocolVersion,
+      interfaceName,
+      interfaceVersion
+    };
+  }
     await this.testAlive();
 
     const version = await this.getProtocolVersion();
