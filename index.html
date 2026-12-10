@@ -103,6 +103,29 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <p class="sub">ESC пока не опрашивается и не прошивается. Для него потребуется отдельная проверенная реализация протокола и определение способа подключения.</p>
 </div>
 
+
+<h2>5. Firmware Manager — локальные прошивки</h2>
+<div class="panel">
+  <p class="sub">Выбери отдельные файлы для полётного контроллера и регуляторов. Файлы останутся локально на компьютере.</p>
+
+  <h3>FC Firmware</h3>
+  <input type="file" id="fcFirmwareFile" accept=".hex,.bin,.dfu">
+  <div id="fcFirmwareInfo" class="muted small">Файл FC не выбран.</div>
+
+  <hr>
+
+  <h3>ESC Firmware</h3>
+  <input type="file" id="escFirmwareFile" accept=".hex,.bin">
+  <div id="escFirmwareInfo" class="muted small">Файл ESC не выбран.</div>
+
+  <hr>
+
+  <div class="row">
+    <button class="btn green" id="checkFirmwareBtn">Проверить оба файла</button>
+  </div>
+  <div id="firmwareCheckResult"></div>
+  <div class="note">SHA-256 подтверждает целостность выбранного файла, но не совместимость с конкретной платой. До подключения проверенных движков записи прошивка не выполняется.</div>
+</div>
 <h2>5. Mock Mode — симулятор</h2>
 <div class="panel">
 <div class="row">
@@ -422,9 +445,113 @@ async function closePort(){
  $("chooseBtn").disabled=false;
  log("Последовательный порт закрыт.");
 }
-$("closeBtn").addEventListener("click",closePort);
+$("closeBtn").addEventListener("click",
+const firmwareFiles = {
+  fc: null,
+  esc: null
+};
 
-$("mockBtn").addEventListener("click",()=>{
+async function inspectFirmware(file, type) {
+  if (!file) throw new Error("Файл не выбран.");
+
+  const allowed = type === "fc"
+    ? [".hex", ".bin", ".dfu"]
+    : [".hex", ".bin"];
+
+  const extension = "." + file.name.split(".").pop().toLowerCase();
+
+  if (!allowed.includes(extension)) {
+    throw new Error("Неподдерживаемое расширение файла: " + extension);
+  }
+
+  if (file.size === 0 || file.size > 64 * 1024 * 1024) {
+    throw new Error("Недопустимый размер файла.");
+  }
+
+  if (!crypto.subtle) {
+    throw new Error("SHA-256 недоступен. Открой сайт через HTTPS.");
+  }
+
+  const buffer = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  const hash = Array.from(new Uint8Array(digest))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  return {
+    name: file.name,
+    size: file.size,
+    extension,
+    hash
+  };
+}
+
+function formatBytes(bytes) {
+  return bytes < 1024 * 1024
+    ? (bytes / 1024).toFixed(1) + " KB"
+    : (bytes / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+async function selectFirmware(type) {
+  const input = $(type + "FirmwareFile");
+  const output = $(type + "FirmwareInfo");
+  const file = input.files[0];
+
+  firmwareFiles[type] = null;
+
+  if (!file) {
+    output.textContent = "Файл не выбран.";
+    return;
+  }
+
+  output.textContent = "Читаю файл и вычисляю SHA-256…";
+
+  try {
+    const info = await inspectFirmware(file, type);
+    firmwareFiles[type] = info;
+
+    output.textContent =
+      "Имя: " + info.name +
+      "\nРазмер: " + formatBytes(info.size) +
+      "\nФормат: " + info.extension +
+      "\nSHA-256: " + info.hash +
+      "\nСтатус: файл прочитан, совместимость ещё не подтверждена.";
+
+    log(type.toUpperCase() + ": файл загружен, SHA-256 вычислен.");
+  } catch (error) {
+    output.textContent = "Ошибка: " + error.message;
+    log(type.toUpperCase() + ": " + error.message);
+  }
+}
+
+$("fcFirmwareFile").addEventListener("change", () => selectFirmware("fc"));
+$("escFirmwareFile").addEventListener("change", () => selectFirmware("esc"));
+
+$("checkFirmwareBtn").addEventListener("click", () => {
+  const fc = firmwareFiles.fc;
+  const esc = firmwareFiles.esc;
+
+  if (!fc || !esc) {
+    message(
+      "firmwareCheckResult",
+      "Нужно выбрать и успешно прочитать оба файла: FC и ESC.",
+      "error"
+    );
+    return;
+  }
+
+  message(
+    "firmwareCheckResult",
+    "Оба файла прочитаны. SHA-256 вычислен.\n" +
+    "FC: " + fc.name + "\n" +
+    "ESC: " + esc.name + "\n\n" +
+    "Это предварительная проверка файлов. Совместимость с платами не подтверждена. Запись прошивки пока отключена.",
+    "success"
+  );
+
+  log("Оба файла прошивок прошли предварительную проверку чтения и SHA-256.");
+});
+("mockBtn").addEventListener("click",()=>{
  log("[MOCK] Запущена симуляция.");
  log("[MOCK] Виртуальное FC обнаружено.");
  log("[MOCK] Виртуальное ESC обнаружено.");
