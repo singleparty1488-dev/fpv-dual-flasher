@@ -113,6 +113,7 @@
 </div>
 
 <h2>5. Разделение FC / ESC</h2>
+<h2>5. Разделение FC / ESC</h2>
 <div class="panel">
   <div class="row">
     <span class="status">
@@ -124,12 +125,28 @@
       ESC: <b id="escState">не проверен</b>
     </span>
   </div>
+
   <p class="sub">
-    ESC пока не опрашивается и не прошивается.
-    Для него потребуется проверенная реализация протокола
-    и подключение через FC Passthrough.
+    Подключение к регуляторам через Betaflight FC Passthrough
+    и протокол BLHeli 4-Way.
   </p>
-</div>
+
+  <div class="row">
+    <button class="btn green" id="escDetectBtn" disabled>
+      Обнаружить ESC
+    </button>
+
+    <button class="btn" id="escExitBtn" disabled>
+      Выйти из режима ESC
+    </button>
+  </div>
+
+  <div id="escResult" aria-live="polite">
+    <p class="muted">
+      Сначала необходимо определить полётный контроллер.
+    </p>
+  </div>
+
 <h2>6. Настройки моторов ESC</h2>
 <div class="panel" id="motorSettings">
   <p class="sub">
