@@ -528,6 +528,7 @@ if ($("detectBtn")) {
       rxBuffer = [];
 
       reader = activePort.readable.getReader();
+      escTransport = new SerialTransport(() => writer);
       writer = activePort.writable.getWriter();
 
       readTask = readLoop();
