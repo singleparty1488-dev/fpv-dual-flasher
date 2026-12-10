@@ -1,7 +1,7 @@
 
 import SerialTransport from "./esc-engine/SerialTransport.js";
 import Msp from "./esc-engine/Msp.js";
-import FourWay from "./esc-engine/FourWay.js";
+import FourWay, { decodeDeviceInfo } from "./esc-engine/FourWay.js";
 (function () {
 "use strict";
 
