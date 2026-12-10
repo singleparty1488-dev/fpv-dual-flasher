@@ -613,15 +613,25 @@ if (isBetaflight && $("escDetectBtn")) {
 
 if ($("escDetectBtn")) {
   $("escDetectBtn").addEventListener("click", async () => {
-    if (!msp || !activePort) {
-      message("escResult", "Сначала подключи и определи полётный контроллер.", "error");
+    if (!msp || !activePort || !escTransport) {
+      message(
+        "escResult",
+        "Сначала подключи и определи полётный контроллер.",
+        "error"
+      );
       return;
     }
 
     const button = $("escDetectBtn");
     button.disabled = true;
 
-    message("escResult", "Переключаю FC в режим 4-Way и проверяю ESC...", "note");
+    if ($("escExitBtn")) $("escExitBtn").disabled = true;
+
+    message(
+      "escResult",
+      "Переключаю FC в режим 4-Way...",
+      "note"
+    );
 
     try {
       const result = await msp.set4WayIf();
@@ -631,98 +641,73 @@ if ($("escDetectBtn")) {
         throw new Error("Некорректный ответ FC о количестве ESC.");
       }
 
-      if ($("escState")) {
-        $("escState").textContent = count > 0
-          ? "обнаружено: " + count
-          : "не обнаружены";
+      if (count === 0) {
+        if ($("escState")) {
+          $("escState").textContent = "не обнаружены";
+        }
+
+        message(
+          "escResult",
+          "FC ответил, но ESC не обнаружены. Инициализация 4-Way не выполнена.",
+          "note"
+        );
+
+        log("MSP_SET_PASSTHROUGH: ESC не обнаружены.");
+        return;
       }
+
+      if ($("escState")) {
+        $("escState").textContent = "обнаружено: " + count;
+      }
+
+      log("MSP_SET_PASSTHROUGH: обнаружено ESC — " + count);
+
+      fourWay = new FourWay((buffer, receive, timeout) =>
+        escTransport.executeCommand(buffer, receive, timeout)
+      );
 
       message(
         "escResult",
-        count > 0
-          ? "FC перешёл в режим 4-Way. Обнаружено ESC: " + count + "."
-          : "FC ответил, но ESC не обнаружены.",
-        count > 0 ? "success" : "note"
+        "FC перешёл в режим 4-Way. Проверяю интерфейс...",
+        "note"
       );
 
-      log("MSP_SET_PASSTHROUGH: обнаружено ESC — " + count);
+      const interfaceInfo = await fourWay.initializeInterface();
+
+      message(
+        "escResult",
+        "4-Way интерфейс отвечает.\n" +
+        "Протокол: " + interfaceInfo.protocolVersion + "\n" +
+        "Интерфейс: " + interfaceInfo.name + "\n" +
+        "Версия: " + interfaceInfo.version + "\n" +
+        "Обнаружено ESC: " + count,
+        "success"
+      );
+
+      if ($("escExitBtn")) {
+        $("escExitBtn").disabled = false;
+      }
+
+      log("4-Way: интерфейс успешно инициализирован.");
 
     } catch (error) {
       message(
         "escResult",
-        "Ошибка обнаружения ESC: " + error.message,
+        "Ошибка 4-Way: " + error.message +
+        "\nНе отключай питание FC. Сначала нужно корректно выйти из режима.",
         "error"
       );
 
       if ($("escState")) {
-        $("escState").textContent = "ошибка";
+        $("escState").textContent = "ошибка 4-Way";
       }
 
-      log("Ошибка ESC: " + error.message);
+      log("Ошибка 4-Way: " + error.message);
 
     } finally {
       button.disabled = false;
     }
   });
-}
-
-
-async function closePort() {
-  if (pending) {
-    rejectPending(new Error("Соединение закрывается."));
-  }
-
-  const oldPort = activePort;
-  if (!oldPort) return;
-
-  activePort = null;
-
-  if (escTransport) {
-    escTransport.close();
-    escTransport = null;
-  }
-
-  msp = null;
-
-  try {
-    if (reader) await reader.cancel();
-  } catch (e) {}
-
-  try {
-    if (readTask) await readTask;
-  } catch (e) {}
-
-  try {
-    if (reader) reader.releaseLock();
-  } catch (e) {}
-
-  try {
-    if (writer) writer.releaseLock();
-  } catch (e) {}
-
-  reader = null;
-  writer = null;
-  readTask = null;
-
-  try {
-    await oldPort.close();
-  } catch (error) {
-    log("Закрытие порта: " + error.message);
-  }
-
-  if ($("closeBtn")) $("closeBtn").disabled = true;
-  if ($("escDetectBtn")) $("escDetectBtn").disabled = true;
-if ($("escExitBtn")) $("escExitBtn").disabled = true;
-if ($("escState")) $("escState").textContent = "не проверен";
-message("escResult", "Порт закрыт. Подключи FC для новой проверки.", "note");
-  if ($("detectBtn")) $("detectBtn").disabled = !selectedPort;
-  if ($("chooseBtn")) $("chooseBtn").disabled = false;
-
-  log("Последовательный порт закрыт.");
-}
-
-if ($("closeBtn")) {
-  $("closeBtn").addEventListener("click", closePort);
 }
 
 /* FIRMWARE FILES */
