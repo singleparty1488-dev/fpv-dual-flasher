@@ -1,845 +1,487 @@
-import SerialTransport from "./esc-engine/SerialTransport.js";
-import Msp from "./esc-engine/Msp.js";
-(function () {
-"use strict";
 
-const $ = id => document.getElementById(id);
-
-let ports = [];
-let selectedPort = null;
-let activePort = null;
-let reader = null;
-let writer = null;
-let readTask = null;
-let pending = null;
-let rxBuffer = [];
-let escTransport = null;
-let msp = null;
-const firmwareFiles = { fc: null, esc: null };
-
-function log(text) {
-  const el = $("log");
-  if (!el) return;
-  el.textContent += "\n[" + new Date().toLocaleTimeString() + "] " + text;
-}
-
-function message(target, text, type) {
-  const el = $(target);
-  if (!el) return;
-  el.className = type || "";
-  el.textContent = text;
-}
-
-function hex(value) {
-  return "0x" + value.toString(16).padStart(4, "0").toUpperCase();
-}
-
-/* MODULE CARDS */
-
-document.querySelectorAll(".card").forEach(card => {
-  card.addEventListener("click", () => {
-    if ($("cardInfo")) {
-      $("cardInfo").textContent = card.dataset.info || "";
-    }
-  });
-});
-
-/* BROWSER CHECK */
-
-const hasSerial = !!navigator.serial;
-const secure = window.isSecureContext;
-
-if ($("serialDot")) {
-  $("serialDot").className = "dot " + (hasSerial ? "good" : "bad");
-}
-
-if ($("serialStatus")) {
-  $("serialStatus").textContent = hasSerial
-    ? "Web Serial доступен"
-    : "Web Serial недоступен";
-}
-
-if ($("secureDot")) {
-  $("secureDot").className = "dot " + (secure ? "good" : "bad");
-}
-
-if ($("secureStatus")) {
-  $("secureStatus").textContent = secure
-    ? "HTTPS / Secure Context"
-    : "Нет защищённого контекста";
-}
-
-if ($("browserAdvice")) {
-  $("browserAdvice").textContent = hasSerial && secure
-    ? "Браузер поддерживает Web Serial. Можно подключать устройство."
-    : "Для физического подключения используй Chrome или Edge на ПК.";
-}
-
-/* USB DEVICE MANAGER */
-
-function portInfo(port) {
-  try {
-    return port.getInfo ? port.getInfo() : {};
-  } catch (e) {
-    return {};
-  }
-}
-
-function renderPorts() {
-  const select = $("portSelect");
-  if (!select) return;
-
-  select.innerHTML = "";
-
-  if (!ports.length) {
-    select.add(new Option("Сначала выбери порт", ""));
-    selectedPort = null;
-
-    if ($("deviceInfo")) {
-      $("deviceInfo").textContent = "Нет выбранных устройств.";
-    }
-
-    if ($("detectBtn")) $("detectBtn").disabled = true;
-    return;
-  }
-
-  ports.forEach((port, index) => {
-    const info = portInfo(port);
-
-    const label =
-      "Порт " + (index + 1) +
-      " · VID " + (info.usbVendorId == null ? "?" : hex(info.usbVendorId)) +
-      " · PID " + (info.usbProductId == null ? "?" : hex(info.usbProductId));
-
-    select.add(new Option(label, String(index)));
-  });
-
-  select.value = "0";
-  selectedPort = ports[0];
-  showSelected();
-}
-
-function showSelected() {
-  const index = Number($("portSelect").value);
-  selectedPort = Number.isInteger(index) ? ports[index] : null;
-
-  if (!selectedPort) {
-    if ($("deviceInfo")) {
-      $("deviceInfo").textContent = "Устройство не выбрано.";
-    }
-    if ($("detectBtn")) $("detectBtn").disabled = true;
-    return;
-  }
-
-  const info = portInfo(selectedPort);
-
-  if ($("deviceInfo")) {
-    $("deviceInfo").textContent =
-      "VID: " + (info.usbVendorId == null ? "не сообщается" : hex(info.usbVendorId)) +
-      " · PID: " + (info.usbProductId == null ? "не сообщается" : hex(info.usbProductId));
-  }
-
-  if ($("detectBtn")) {
-    $("detectBtn").disabled = !!activePort;
-  }
-}
-
-if ($("portSelect")) {
-  $("portSelect").addEventListener("change", showSelected);
-}
-
-if ($("chooseBtn")) {
-  $("chooseBtn").addEventListener("click", async () => {
-    if (!hasSerial) {
-      message(
-        "connectionMessage",
-        "Web Serial недоступен. Открой сайт в Chrome или Edge на ПК.",
-        "error"
-      );
-      return;
-    }
-
-    if (!secure) {
-      message(
-        "connectionMessage",
-        "Для Web Serial требуется HTTPS.",
-        "error"
-      );
-      return;
-    }
-
-    try {
-      const port = await navigator.serial.requestPort();
-
-      if (!ports.includes(port)) ports.push(port);
-
-      renderPorts();
-
-      message(
-        "connectionMessage",
-        "Доступ к порту разрешён. Можно запускать проверку FC.",
-        "success"
-      );
-
-      log("Пользователь выбрал последовательный порт.");
-    } catch (error) {
-      if (error.name === "NotFoundError") {
-        log("Выбор порта отменён.");
-      } else {
-        message(
-          "connectionMessage",
-          "Ошибка выбора порта: " + error.message,
-          "error"
-        );
-        log("Ошибка выбора порта: " + error.message);
-      }
-    }
-  });
-}
-
-if ($("refreshBtn")) {
-  $("refreshBtn").addEventListener("click", async () => {
-    if (!hasSerial) return;
-
-    try {
-      ports = await navigator.serial.getPorts();
-      renderPorts();
-      log("Обновлён список разрешённых портов: " + ports.length);
-    } catch (error) {
-      message(
-        "connectionMessage",
-        "Не удалось обновить список: " + error.message,
-        "error"
-      );
-    }
-  });
-}
-
-if (hasSerial) {
-  navigator.serial.addEventListener("connect", async () => {
-    ports = await navigator.serial.getPorts();
-    renderPorts();
-    log("Обнаружено подключение USB-устройства.");
-  });
-
-  navigator.serial.addEventListener("disconnect", async () => {
-    ports = await navigator.serial.getPorts();
-    renderPorts();
-    log("USB-устройство отключено.");
-  });
-
-  navigator.serial.getPorts().then(list => {
-    ports = list;
-    renderPorts();
-  }).catch(error => {
-    log("Не удалось получить список портов: " + error.message);
-  });
-}
-
-/* MSP PROTOCOL */
-
-function xor(bytes) {
-  let result = 0;
-  for (const value of bytes) result ^= value;
-  return result;
-}
-
-function makeMspRequest(command, payload = []) {
-  const body = [payload.length, command, ...payload];
-  return new Uint8Array([36, 77, 60, ...body, xor(body)]);
-}
-
-function rejectPending(error) {
-  if (!pending) return;
-
-  clearTimeout(pending.timer);
-
-  const current = pending;
-  pending = null;
-  current.reject(error);
-}
-
-function parseIncoming(chunk) {
-  for (const byte of chunk) rxBuffer.push(byte);
-
-  while (rxBuffer.length >= 6) {
-    const start = rxBuffer.indexOf(36);
-
-    if (start < 0) {
-      rxBuffer = [];
-      return;
-    }
-
-    if (start > 0) rxBuffer.splice(0, start);
-
-    if (rxBuffer.length < 3) return;
-
-    if (
-      rxBuffer[1] !== 77 ||
-      (rxBuffer[2] !== 62 && rxBuffer[2] !== 33)
-    ) {
-      rxBuffer.shift();
-      continue;
-    }
-
-    if (rxBuffer.length < 6) return;
-
-    const size = rxBuffer[3];
-    const total = size + 6;
-
-    if (rxBuffer.length < total) return;
-
-    const frame = rxBuffer.slice(0, total);
-    const direction = frame[2];
-    const command = frame[4];
-    const payload = frame.slice(5, 5 + size);
-    const checksum = frame[5 + size];
-    const calculated = xor(frame.slice(3, 5 + size));
-
-    rxBuffer.splice(0, total);
-
-    if (checksum !== calculated) {
-      log("Получен MSP-кадр с неверной контрольной суммой.");
-      continue;
-    }
-
-    if (!pending || pending.command !== command) continue;
-
-    if (direction === 33) {
-      rejectPending(
-        new Error("Контроллер вернул MSP error для команды " + command)
-      );
-    } else {
-      const current = pending;
-      clearTimeout(current.timer);
-      pending = null;
-      current.resolve(new Uint8Array(payload));
-    }
-  }
-}
-
-async function readLoop() {
-  try {
-    while (activePort && reader) {
-      const result = await reader.read();
-
-      if (result.done) break;
-
-      if (result.value) {
-  parseIncoming(result.value);
-
-  if (escTransport) {
-    escTransport.onData(result.value);
-  }
-}
-    }
-  } catch (error) {
-    if (pending) {
-      rejectPending(new Error("Ошибка чтения порта: " + error.message));
-    }
-  }
-}
-
-function requestMsp(command, timeout = 1800) {
-  if (!writer) {
-    return Promise.reject(new Error("Порт не открыт."));
-  }
-
-  if (pending) {
-    return Promise.reject(new Error("Предыдущий запрос ещё выполняется."));
-  }
-
-  return new Promise(async (resolve, reject) => {
-    const timer = setTimeout(() => {
-      if (pending && pending.command === command) {
-        pending = null;
-        reject(
-          new Error(
-            "Нет ответа на MSP-команду " + command +
-            ". Проверь подключение и протокол."
-          )
-        );
-      }
-    }, timeout);
-
-    pending = { command, resolve, reject, timer };
-
-    try {
-      await writer.write(makeMspRequest(command));
-    } catch (error) {
-      rejectPending(
-        new Error("Не удалось отправить MSP-запрос: " + error.message)
-      );
-    }
-  });
-}
-
-/* SENSOR DIAGNOSTICS */
-
-function renderSensors(sensors, sensorError) {
-  const output = $("sensorResult");
-  if (!output) return;
-
-  if (!sensors) {
-    output.innerHTML =
-      '<p class="error">Нет данных о датчиках: ' +
-      escapeHtml(sensorError || "Неизвестная ошибка") +
-      '</p>';
-    return;
-  }
-
-  const items = [
-    ["gyro", "Gyroscope", "Гироскоп"],
-    ["acc", "Accelerometer", "Акселерометр"],
-    ["baro", "Barometer", "Барометр"],
-    ["mag", "Magnetometer", "Магнитометр"],
-    ["gps", "GPS", "GPS"],
-    ["rangefinder", "Rangefinder", "Дальномер"]
-  ];
-
-  output.innerHTML = items.map(item => {
-    const detected = sensors[item[0]];
-
-    return `
-      <div class="row sensor-row">
-        <span>
-          <b>${item[2]}</b>
-          <span class="muted small"> ${item[1]}</span>
-        </span>
-        <span class="status">
-          <span class="dot ${detected ? "good" : "warn"}"></span>
-          ${detected ? "Флаг обнаружен" : "Флаг не обнаружен"}
-        </span>
-      </div>
-    `;
-  }).join("");
-
-  log("Обновлён результат диагностики датчиков.");
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
-
-/* BETAFIGHT IDENTIFICATION */
-
-async function identifyBetaflight() {
-  const api = await requestMsp(1);
-
-  if (api.length < 3) {
-    throw new Error("Некорректный ответ MSP_API_VERSION.");
-  }
-
-  const protocolVersion = api[0];
-  const apiMajor = api[1];
-  const apiMinor = api[2];
-
-  const variant = await requestMsp(2);
-
-  if (variant.length !== 4) {
-    throw new Error("Некорректный ответ MSP_FC_VARIANT.");
-  }
-
-  const variantName = String.fromCharCode(...variant);
-
-  const version = await requestMsp(3);
-
-  if (version.length < 3) {
-    throw new Error("Некорректный ответ MSP_FC_VERSION.");
-  }
-
-  const firmwareVersion =
-    version[0] + "." + version[1] + "." + version[2];
-
-  let sensors = null;
-  let sensorError = null;
-
-  try {
-    const status = await requestMsp(101);
-
-    if (status.length < 6) {
-      throw new Error("Короткий ответ MSP_STATUS.");
-    }
-
-    const flags = status[4] | (status[5] << 8);
-
-    sensors = {
-      acc: !!(flags & (1 << 0)),
-      baro: !!(flags & (1 << 1)),
-      mag: !!(flags & (1 << 2)),
-      gps: !!(flags & (1 << 3)),
-      rangefinder: !!(flags & (1 << 4)),
-      gyro: !!(flags & (1 << 5))
-    };
-  } catch (error) {
-    sensorError = error.message;
-  }
-
-  return {
-    protocolVersion,
-    apiMajor,
-    apiMinor,
-    variantName,
-    firmwareVersion,
-    sensors,
-    sensorError
-  };
-}
-
-/* FC DETECTION */
-
-if ($("detectBtn")) {
-  $("detectBtn").addEventListener("click", async () => {
-    if (!selectedPort || activePort) return;
-
-    $("detectBtn").disabled = true;
-
-    if ($("chooseBtn")) $("chooseBtn").disabled = true;
-
-    message(
-      "detectResult",
-      "Открываю порт и отправляю запросы чтения…",
-      "note"
-    );
-
-    if ($("sensorResult")) {
-      $("sensorResult").innerHTML =
-        '<p class="muted">Выполняется диагностика…</p>';
-    }
-
-    if ($("fcState")) $("fcState").textContent = "проверка…";
-
-    log("Начало проверки MSP.");
-
-    try {
-      await selectedPort.open({
-        baudRate: 115200,
-        dataBits: 8,
-        stopBits: 1,
-        parity: "none",
-        flowControl: "none"
-      });
-
-      activePort = selectedPort;
-      rxBuffer = [];
-
-      reader = activePort.readable.getReader();
-writer = activePort.writable.getWriter();
-
-escTransport = new SerialTransport(() => writer);
-
-readTask = readLoop();
-      
-
-      const result = await identifyBetaflight();
-      const isBetaflight = result.variantName === "BTFL";
-
-      const details =
-        "Семейство FC: " + result.variantName + "\n" +
-        "Версия прошивки: " + result.firmwareVersion + "\n" +
-        "MSP protocol: " + result.protocolVersion + "\n" +
-        "API version: " + result.apiMajor + "." + result.apiMinor;
-
-      message(
-        "detectResult",
-        (isBetaflight
-          ? "Betaflight обнаружен.\n"
-          : "Получен MSP-ответ, но Betaflight не подтверждён.\n") +
-          details,
-        isBetaflight ? "success" : "note"
-      );
-
-      if ($("fcState")) {
-        $("fcState").textContent = isBetaflight
-          ? "Betaflight обнаружен"
-          : "MSP-устройство";
-      }
-
-      renderSensors(result.sensors, result.sensorError);
-
-      log(
-        "FC: " + result.variantName +
-        ", firmware: " + result.firmwareVersion +
-        ", API: " + result.apiMajor + "." + result.apiMinor
-      );
-
-      if ($("closeBtn")) $("closeBtn").disabled = false;
-
-    } catch (error) {
-      message(
-        "detectResult",
-        "Проверка не завершена: " + error.message,
-        "error"
-      );
-
-      if ($("fcState")) $("fcState").textContent = "не определён";
-
-      if ($("sensorResult")) {
-        $("sensorResult").innerHTML =
-          '<p class="error">Диагностика не выполнена.</p>';
-      }
-
-      log("Ошибка MSP: " + error.message);
-
-      await closePort();
-
-    } finally {
-      if ($("chooseBtn")) $("chooseBtn").disabled = false;
-
-      if ($("detectBtn")) {
-        $("detectBtn").disabled = !selectedPort || !!activePort;
-      }
-    }
-  });
-}
-
-/* CLOSE PORT */
-
-async function closePort() {
-  if (pending) {
-    rejectPending(new Error("Соединение закрывается."));
-  }
-
-  const oldPort = activePort;
-  if (!oldPort) return;
-
-  activePort = null;
-if (escTransport) {
-  escTransport.close();
-  escTransport = null;
-}
-  try {
-    if (reader) await reader.cancel();
-  } catch (e) {}
-
-  try {
-    if (readTask) await readTask;
-  } catch (e) {}
-
-  try {
-    if (reader) reader.releaseLock();
-  } catch (e) {}
-
-  try {
-    if (writer) writer.releaseLock();
-  } catch (e) {}
-
-  reader = null;
-  writer = null;
-  readTask = null;
-
-  try {
-    await oldPort.close();
-  } catch (error) {
-    log("Закрытие порта: " + error.message);
-  }
-
-  if ($("closeBtn")) $("closeBtn").disabled = true;
-  if ($("detectBtn")) $("detectBtn").disabled = !selectedPort;
-  if ($("chooseBtn")) $("chooseBtn").disabled = false;
-
-  log("Последовательный порт закрыт.");
-}
-
-if ($("closeBtn")) {
-  $("closeBtn").addEventListener("click", closePort);
-}
-
-/* FIRMWARE FILES */
-
-async function inspectFirmware(file, type) {
-  if (!file) throw new Error("Файл не выбран.");
-
-  const allowed = type === "fc"
-    ? [".hex", ".bin", ".dfu"]
-    : [".hex", ".bin"];
-
-  const extension = "." + file.name.split(".").pop().toLowerCase();
-
-  if (!allowed.includes(extension)) {
-    throw new Error("Неподдерживаемое расширение: " + extension);
-  }
-
-  if (file.size === 0 || file.size > 64 * 1024 * 1024) {
-    throw new Error("Недопустимый размер файла. Максимум 64 MB.");
-  }
-
-  if (!crypto.subtle) {
-    throw new Error("SHA-256 недоступен. Открой сайт через HTTPS.");
-  }
-
-  const buffer = await file.arrayBuffer();
-  const digest = await crypto.subtle.digest("SHA-256", buffer);
-
-  const hash = Array.from(new Uint8Array(digest))
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("");
-
-  return {
-    name: file.name,
-    size: file.size,
-    extension,
-    hash
-  };
-}
-
-function formatBytes(bytes) {
-  return bytes < 1024 * 1024
-    ? (bytes / 1024).toFixed(1) + " KB"
-    : (bytes / (1024 * 1024)).toFixed(2) + " MB";
-}
-
-async function selectFirmware(type) {
-  const input = $(type + "FirmwareFile");
-  const output = $(type + "FirmwareInfo");
-
-  if (!input || !output) return;
-
-  const file = input.files[0];
-  firmwareFiles[type] = null;
-
-  if (!file) {
-    output.textContent = "Файл не выбран.";
-    return;
-  }
-
-  output.textContent = "Читаю файл и вычисляю SHA-256…";
-
-  try {
-    const info = await inspectFirmware(file, type);
-    firmwareFiles[type] = info;
-
-    output.textContent =
-      "Имя: " + info.name +
-      "\nРазмер: " + formatBytes(info.size) +
-      "\nФормат: " + info.extension +
-      "\nSHA-256: " + info.hash +
-      "\nСтатус: файл прочитан, совместимость не подтверждена.";
-
-    log(type.toUpperCase() + ": файл прочитан, SHA-256 вычислен.");
-
-  } catch (error) {
-    output.textContent = "Ошибка: " + error.message;
-    log(type.toUpperCase() + ": " + error.message);
-  }
-}
-
-if ($("fcFirmwareFile")) {
-  $("fcFirmwareFile").addEventListener("change", () => selectFirmware("fc"));
-}
-
-if ($("escFirmwareFile")) {
-  $("escFirmwareFile").addEventListener("change", () => selectFirmware("esc"));
-}
-
-if ($("checkFirmwareBtn")) {
-  $("checkFirmwareBtn").addEventListener("click", () => {
-    const fc = firmwareFiles.fc;
-    const esc = firmwareFiles.esc;
-
-    if (!fc || !esc) {
-      message(
-        "firmwareCheckResult",
-        "Нужно выбрать и успешно прочитать оба файла: FC и ESC.",
-        "error"
-      );
-      return;
-    }
-
-    message(
-      "firmwareCheckResult",
-      "Оба файла прочитаны. SHA-256 вычислен.\n" +
-      "FC: " + fc.name + "\n" +
-      "ESC: " + esc.name + "\n\n" +
-      "Совместимость не подтверждена. Запись отключена.",
-      "success"
-    );
-
-    log("Оба файла прошли предварительную проверку чтения.");
-  });
-}
-
-/* MOCK MODE */
-
-if ($("mockBtn")) {
-  $("mockBtn").addEventListener("click", () => {
-    log("[MOCK] Запущена симуляция.");
-    log("[MOCK] Виртуальное FC обнаружено.");
-    log("[MOCK] Виртуальное ESC обнаружено.");
-    log("[MOCK] Проверка двух каналов симулирована.");
-    log("[MOCK] Физические устройства не изменялись.");
-  });
-}
-
-if ($("clearBtn")) {
-  $("clearBtn").addEventListener("click", () => {
-    if ($("log")) {
-      $("log").textContent = "[SYSTEM] Журнал очищен.";
-    }
-  });
-}
-/* INDIVIDUAL ESC MOTOR SETTINGS */
-
-const motorSelects = [
-  $("motor1"),
-  $("motor2"),
-  $("motor3"),
-  $("motor4")
+import { NotEnoughDataError } from "./QueueProcessor";
+
+const MSP = {
+  API_VERSION: 1,
+  FC_VARIANT: 2,
+  FC_VERSION: 3,
+  BOARD_INFO: 4,
+  BUILD_INFO: 5,
+  FEATURE_CONFIG: 36,
+  BATTERY_STATE: 130,
+  SET_MOTOR: 214,
+  SET_PASSTHROUGH: 245,
+  STATUS: 101,
+  MOTOR: 104,
+  UID: 160
+};
+
+const FEATURES = [
+  "RX_PPM", null, "INFLIGHT_ACC_CAL", "RX_SERIAL",
+  "MOTOR_STOP", "SERVO_TILT", "SOFTSERIAL", "GPS",
+  null, "SONAR", "TELEMETRY", null, "3D",
+  "RX_PARALLEL_PWM", "RX_MSP", "RSSI_ADC",
+  "LED_STRIP", "DISPLAY"
 ];
 
-function updateMotorSummary() {
-  const summary = $("motorSummary");
-  if (!summary) return;
+export default class Msp {
+  constructor(serial) {
+    if (typeof serial !== "function") {
+      throw new Error("Msp: serial должен быть функцией.");
+    }
 
-  summary.textContent = motorSelects
-    .map((motor, index) =>
-      "M" + (index + 1) + ": " + motor.value + " кГц"
-    )
-    .join(" · ") +
-    ". Выбор сохранён только в интерфейсе. Прошивка пока отключена.";
-}
-
-motorSelects.forEach(motor => {
-  if (motor) {
-    motor.addEventListener("change", updateMotorSummary);
+    this.serial = serial;
+    this.logCallback = null;
+    this.version = null;
+    this.unsupported = false;
+    this.motorsSpinning = false;
+    this.speedBufView = new Uint8Array(16);
+    this.lastReceivedTimestamp = 0;
   }
-});
 
-if ($("all24")) {
-  $("all24").addEventListener("click", () => {
-    motorSelects.forEach(motor => {
-      if (motor) motor.value = "24";
-    });
-    updateMotorSummary();
-  });
-}
-
-if ($("all48")) {
-  $("all48").addEventListener("click", () => {
-    motorSelects.forEach(motor => {
-      if (motor) motor.value = "48";
-    });
-    updateMotorSummary();
-  });
-}
-
-updateMotorSummary();
-/* PAGE EXIT */
-
-window.addEventListener("beforeunload", () => {
-  if (activePort) {
-    try {
-      activePort.close();
-    } catch (e) {}
+  setLogCallback(callback) {
+    this.logCallback = callback;
   }
-});
 
-log("Модуль FPV Dual Flasher загружен.");
+  addLogMessage(message, params) {
+    if (this.logCallback) {
+      this.logCallback(message, params);
+    }
+  }
 
-})();
+  encodeV1(command, data = []) {
+    const payload = Array.from(data);
+    const out = new Uint8Array(6 + payload.length);
+
+    out[0] = 36;
+    out[1] = 77;
+    out[2] = 60;
+    out[3] = payload.length;
+    out[4] = command;
+
+    let checksum = out[3] ^ out[4];
+
+    payload.forEach((value, index) => {
+      out[5 + index] = value;
+      checksum ^= value;
+    });
+
+    out[out.length - 1] = checksum;
+
+    return out.buffer;
+  }
+
+  crc8(data, start, end) {
+    let crc = 0;
+
+    for (let i = start; i < end; i++) {
+      crc ^= data[i];
+
+      for (let bit = 0; bit < 8; bit++) {
+        crc = crc & 0x80
+          ? ((crc << 1) ^ 0xD5) & 0xFF
+          : (crc << 1) & 0xFF;
+      }
+    }
+
+    return crc;
+  }
+
+  encodeV2(command, data = []) {
+    const payload = Array.from(data);
+    const out = new Uint8Array(9 + payload.length);
+
+    out[0] = 36;
+    out[1] = 88;
+    out[2] = 60;
+    out[3] = 0;
+    out[4] = command & 0xFF;
+    out[5] = (command >> 8) & 0xFF;
+    out[6] = payload.length & 0xFF;
+    out[7] = (payload.length >> 8) & 0xFF;
+
+    payload.forEach((value, index) => {
+      out[8 + index] = value;
+    });
+
+    out[out.length - 1] = this.crc8(
+      out,
+      3,
+      out.length - 1
+    );
+
+    return out.buffer;
+  }
+
+  async send(command, data = []) {
+    const buffer = command <= 254
+      ? this.encodeV1(command, data)
+      : this.encodeV2(command, data);
+
+    return this.serial(
+      buffer,
+      (incoming, resolve, reject) => {
+        this.read(incoming, resolve, reject, command);
+      }
+    );
+  }
+
+  read(data, resolve, reject, expectedCommand) {
+    const bytes = Array.from(data);
+    let incompleteFrame = false;
+
+    for (let i = 0; i < bytes.length - 1; i++) {
+      if (bytes[i] !== 36) continue;
+
+      // MSP V1
+      if (bytes[i + 1] === 77) {
+        if (bytes.length - i < 6) {
+          incompleteFrame = true;
+          continue;
+        }
+
+        const direction = bytes[i + 2];
+        const length = bytes[i + 3];
+        const command = bytes[i + 4];
+        const total = length + 6;
+
+        if (bytes.length - i < total) {
+          incompleteFrame = true;
+          continue;
+        }
+
+        const frame = bytes.slice(i, i + total);
+
+        let checksum = frame[3] ^ frame[4];
+
+        for (let j = 5; j < total - 1; j++) {
+          checksum ^= frame[j];
+        }
+
+        // Повреждённый кадр пропускаем и ищем следующий.
+        if (checksum !== frame[total - 1]) {
+          continue;
+        }
+
+        // Постороннюю команду пропускаем.
+        if (command !== expectedCommand) {
+          i += total - 1;
+          continue;
+        }
+
+        if (direction === 33) {
+          this.unsupported = true;
+          reject(
+            new Error("MSP command unsupported: " + command)
+          );
+          return;
+        }
+
+        if (direction !== 62) {
+          reject(new Error("Неизвестное направление MSP V1."));
+          return;
+        }
+
+        this.unsupported = false;
+        this.lastReceivedTimestamp = Date.now();
+
+        const result = this.processData(
+          command,
+          new Uint8Array(frame.slice(5, total - 1)),
+          length
+        );
+
+        if (result === null) {
+          reject(new Error("Некорректные данные MSP V1."));
+          return;
+        }
+
+        resolve(result);
+        return;
+      }
+
+      // MSP V2
+      if (bytes[i + 1] === 88) {
+        if (bytes.length - i < 9) {
+          incompleteFrame = true;
+          continue;
+        }
+
+        const length =
+          bytes[i + 6] |
+          (bytes[i + 7] << 8);
+
+        const total = length + 9;
+
+        if (bytes.length - i < total) {
+          incompleteFrame = true;
+          continue;
+        }
+
+        const frame = bytes.slice(i, i + total);
+        const view = new Uint8Array(frame);
+
+        if (
+          this.crc8(view, 3, total - 1) !==
+          frame[total - 1]
+        ) {
+          continue;
+        }
+
+        const direction = frame[2];
+        const command =
+          frame[4] |
+          (frame[5] << 8);
+
+        // Постороннюю команду пропускаем.
+        if (command !== expectedCommand) {
+          i += total - 1;
+          continue;
+        }
+
+        if (direction === 33) {
+          this.unsupported = true;
+          reject(
+            new Error("MSP V2 command unsupported: " + command)
+          );
+          return;
+        }
+
+        if (direction !== 62) {
+          reject(new Error("Неизвестное направление MSP V2."));
+          return;
+        }
+
+        this.unsupported = false;
+        this.lastReceivedTimestamp = Date.now();
+
+        const result = this.processData(
+          command,
+          new Uint8Array(frame.slice(8, total - 1)),
+          length
+        );
+
+        if (result === null) {
+          reject(new Error("Некорректные данные MSP V2."));
+          return;
+        }
+
+        resolve(result);
+        return;
+      }
+    }
+
+    if (incompleteFrame) {
+      reject(new NotEnoughDataError());
+      return;
+    }
+
+    reject(new NotEnoughDataError());
+  }
+
+  processData(command, payload, length) {
+    const data = new DataView(
+      payload.buffer,
+      payload.byteOffset,
+      payload.byteLength
+    );
+
+    switch (command) {
+      case MSP.API_VERSION:
+        if (length < 3) return null;
+
+        this.version =
+          `${data.getUint8(1)}.${data.getUint8(2)}.0`;
+
+        return {
+          mspProtocolVersion: data.getUint8(0),
+          apiVersion: this.version
+        };
+
+      case MSP.FC_VARIANT:
+        if (length < 4) return null;
+
+        return {
+          flightControllerIdentifier:
+            String.fromCharCode(...payload.slice(0, 4))
+        };
+
+      case MSP.FC_VERSION:
+        if (length < 3) return null;
+
+        return {
+          flightControllerVersion:
+            `${data.getUint8(0)}.${data.getUint8(1)}.${data.getUint8(2)}`
+        };
+
+      case MSP.BOARD_INFO:
+        if (length < 4) return null;
+
+        return {
+          boardIdentifier:
+            String.fromCharCode(...payload.slice(0, 4)),
+          boardVersion:
+            length >= 6 ? data.getUint16(4, true) : 0
+        };
+
+      case MSP.BUILD_INFO:
+        return {
+          buildInfo: String.fromCharCode(...payload)
+        };
+
+      case MSP.STATUS:
+        if (length < 11) return null;
+
+        return {
+          cycleTime: data.getUint16(0, true),
+          i2cError: data.getUint16(2, true),
+          activeSensors: data.getUint16(4, true),
+          mode: data.getUint32(6, true),
+          currentProfile: data.getUint8(10)
+        };
+
+      case MSP.MOTOR: {
+        const motors = [];
+
+        for (let i = 0; i + 1 < length; i += 2) {
+          motors.push(data.getUint16(i, true));
+        }
+
+        return motors;
+      }
+
+      case MSP.FEATURE_CONFIG: {
+        if (length < 4) return null;
+
+        const bits = data.getUint32(0, true);
+        const result = {};
+
+        FEATURES.forEach((name, index) => {
+          if (name) {
+            result[name] = !!(bits & (1 << index));
+          }
+        });
+
+        return result;
+      }
+
+      case MSP.BATTERY_STATE:
+        if (length < 8) return null;
+
+        return {
+          cellCount: data.getUint8(0),
+          capacity: data.getUint16(1, true),
+          voltage: data.getUint8(3) / 10,
+          drawn: data.getUint16(4, true),
+          amps: data.getUint16(6, true) / 100
+        };
+
+      case MSP.UID:
+        if (length < 12) return null;
+
+        return {
+          uid: [
+            data.getUint32(0, true),
+            data.getUint32(4, true),
+            data.getUint32(8, true)
+          ]
+        };
+
+      case MSP.SET_PASSTHROUGH:
+        return {
+          connectedESCs: length
+            ? data.getUint8(0)
+            : 0
+        };
+
+      default:
+        return null;
+    }
+  }
+
+  getApiVersion() {
+    return this.send(MSP.API_VERSION);
+  }
+
+  getFcVariant() {
+    return this.send(MSP.FC_VARIANT);
+  }
+
+  getFcVersion() {
+    return this.send(MSP.FC_VERSION);
+  }
+
+  getBoardInfo() {
+    return this.send(MSP.BOARD_INFO);
+  }
+
+  getBuildInfo() {
+    return this.send(MSP.BUILD_INFO);
+  }
+
+  getStatus() {
+    return this.send(MSP.STATUS);
+  }
+
+  getUid() {
+    return this.send(MSP.UID);
+  }
+
+  getMotorData() {
+    return this.send(MSP.MOTOR);
+  }
+
+  getBatteryState() {
+    return this.send(MSP.BATTERY_STATE);
+  }
+
+  getFeatures() {
+    return this.send(MSP.FEATURE_CONFIG);
+  }
+
+  setMotor(params) {
+    return this.send(MSP.SET_MOTOR, params);
+  }
+
+  set4WayIf() {
+    return this.send(MSP.SET_PASSTHROUGH);
+  }
+
+  spinMotor(motor, speed) {
+    if (!Number.isInteger(motor) || motor < 1 || motor > 8) {
+      throw new Error("Некорректный номер мотора.");
+    }
+
+    this.motorsSpinning = true;
+
+    const offset = (motor - 1) * 2;
+
+    this.speedBufView[offset] = speed & 0xFF;
+    this.speedBufView[offset + 1] = speed >> 8;
+
+    return this.setMotor(this.speedBufView);
+  }
+
+  spinAllMotors(speed) {
+    this.motorsSpinning = true;
+
+    for (let i = 0; i < 8; i += 2) {
+      this.speedBufView[i] = speed & 0xFF;
+      this.speedBufView[i + 1] = speed >> 8;
+    }
+
+    return this.setMotor(this.speedBufView);
+  }
+
+  async stopAllMotors() {
+    if (this.motorsSpinning) {
+      const features = await this.getFeatures();
+
+      return this.spinAllMotors(
+        features && features["3D"] ? 1500 : 0
+      );
+    }
+  }
+}
+
+export { MSP };
