@@ -679,7 +679,8 @@ if ($("escDetectBtn")) {
             "  MCU: " + decoded.mcuFamily,
             "  Семейство: " + decoded.controllerFamily,
             "  Device ID: " + decoded.deviceId,
-            "  Режим интерфейса: " + decoded.interfaceMode,
+        "  Режим интерфейса: " + decoded.interfaceModeName +
+  " (" + decoded.interfaceMode + ")",
             "  Raw: " + decoded.raw
           ].join("\n");
                   })
