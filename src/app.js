@@ -778,6 +778,77 @@ if ($("escExitBtn")) {
     }
   });
 }
+
+/* ESC MEMORY READ */
+
+if ($("escMemoryReadBtn")) {
+  $("escMemoryReadBtn").addEventListener("click", async () => {
+    const button = $("escMemoryReadBtn");
+    const output = $("escMemoryResult");
+
+    if (!fourWay || !activePort || !escTransport) {
+      output.textContent = "Сначала подключи FC и выполни обнаружение ESC.";
+      return;
+    }
+
+    const motor = Number($("escMemoryMotor").value);
+    const type = $("escMemoryType").value;
+    const addressText = $("escMemoryAddress").value.trim();
+    const length = Number($("escMemoryLength").value);
+
+    if (
+      !Number.isInteger(motor) || motor < 0 || motor > 3 ||
+      !/^[0-9a-fA-F]{1,4}$/.test(addressText) ||
+      !Number.isInteger(length) || length < 1 || length > 4096 ||
+      !["flash", "eeprom"].includes(type)
+    ) {
+      output.textContent = "Проверь канал, тип памяти, адрес и длину.";
+      return;
+    }
+
+    const address = parseInt(addressText, 16);
+
+    if (address + length > 0x10000) {
+      output.textContent = "Диапазон выходит за пределы адресного пространства.";
+      return;
+    }
+
+    button.disabled = true;
+    output.textContent = "Подготовка выбранного ESC...";
+
+    try {
+      await fourWay.initialize(motor);
+
+      output.textContent = "Чтение памяти...";
+
+      const bytes = type === "flash"
+        ? await fourWay.readFlashRange(address, length)
+        : await fourWay.readEepromRange(address, length);
+
+      const hex = bytes.map(byte =>
+        byte.toString(16).toUpperCase().padStart(2, "0")
+      ).join(" ");
+
+      output.textContent =
+        "ESC: M" + (motor + 1) +
+        "\nПамять: " + type.toUpperCase() +
+        "\nАдрес: 0x" + address.toString(16).toUpperCase().padStart(4, "0") +
+        "\nПрочитано байт: " + bytes.length +
+        "\n\n" + hex;
+
+      log("Чтение " + type.toUpperCase() + " M" + (motor + 1) +
+        ": " + bytes.length + " байт.");
+
+    } catch (error) {
+      output.textContent = "Ошибка чтения: " + error.message;
+      log("Ошибка чтения памяти ESC: " + error.message);
+
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
 /* CLOSE PORT */
 
 async function closePort() {
