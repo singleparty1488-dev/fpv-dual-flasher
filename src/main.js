@@ -1,6 +1,4 @@
-// FPV Dual Flasher
-// Main application entry point
+ import "./index.css";
+import "./app.js";
 
-import "./index.css";
-
-console.log("FPV Dual Flasher: application entry point loaded");
+console.log("FPV Dual Flasher запущен");
