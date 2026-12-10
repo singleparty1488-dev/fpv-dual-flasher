@@ -642,6 +642,14 @@ if ($("escDetectBtn")) {
       }
 
       if (count === 0) {
+                if ($("escMemoryReadBtn")) {
+          $("escMemoryReadBtn").disabled = true;
+        }
+
+        if ($("escMemoryResult")) {
+          $("escMemoryResult").textContent =
+            "ESC не обнаружены. Чтение памяти недоступно.";
+        }
         if ($("escState")) $("escState").textContent = "не обнаружены";
         message("escResult", "FC не обнаружил ESC.", "note");
         return;
