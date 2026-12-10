@@ -710,7 +710,7 @@ if ($("escDetectBtn")) {
   });
 }
 
-}
+
 /* ESC EXIT */
 
 if ($("escExitBtn")) {
