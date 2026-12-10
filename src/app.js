@@ -682,7 +682,7 @@ if ($("escDetectBtn")) {
             "  Режим интерфейса: " + decoded.interfaceMode,
             "  Raw: " + decoded.raw
           ].join("\n");
-        })
+        
 
       if ($("escState")) {
         $("escState").textContent =
