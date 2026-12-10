@@ -18,6 +18,7 @@ let rxBuffer = [];
 let escTransport = null;
 let msp = null;
 let fourWay = null;
+let escScan = null;
 
 const firmwareFiles = { fc: null, esc: null };
 
