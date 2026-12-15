@@ -3,6 +3,7 @@ import SerialTransport from "./esc-engine/SerialTransport.js";
 import Msp from "./esc-engine/Msp.js";
 import FourWay, { decodeDeviceInfo } from "./esc-engine/FourWay.js";
 import BoardManager from "./esc-engine/BoardManager.js";
+
 (function () {
 "use strict";
 
@@ -20,6 +21,7 @@ let escTransport = null;
 let msp = null;
 let fourWay = null;
 let escScan = null;
+
 /* FOUR KIT MANAGER */
 
 const boardManager = new BoardManager({
@@ -49,24 +51,6 @@ function updateKitCard(id, status, details = "") {
   if (detect) detect.disabled = !connected;
   if (disconnect) disconnect.disabled = !connected;
 }
-  const dot = $("kitDot" + id);
-  const label = $("kitStatus" + id);
-  const info = $("kitInfo" + id);
-  const detect = $("kitDetect" + id);
-  const disconnect = $("kitDisconnect" + id);
-
-  if (label) label.textContent = status;
-  if (info && details) info.textContent = details;
-
-  if (dot) {
-    dot.className = "dot " +
-      (status.includes("ошибка") ? "bad" :
-       status.includes("подключ") ? "good" : "warn");
-  }
-
-  if (detect) detect.disabled = !status.includes("подключ");
-  if (disconnect) disconnect.disabled = !status.includes("подключ");
-}
 
 boardManager.subscribe(event => {
   const id = event.boardId;
@@ -87,6 +71,7 @@ boardManager.subscribe(event => {
     updateKitCard(id, "Ошибка подключения", event.message || "Проверь USB.");
   }
 });
+
 /* FOUR KIT BUTTONS */
 
 for (let id = 1; id <= 4; id++) {
@@ -162,6 +147,7 @@ for (let id = 1; id <= 4; id++) {
     });
   }
 }
+
 const firmwareFiles = { fc: null, esc: null };
 
 function log(text) {
@@ -719,9 +705,9 @@ if ($("detectBtn")) {
       );
 
       if ($("closeBtn")) $("closeBtn").disabled = false;
-if (isBetaflight && $("escDetectBtn")) {
-  $("escDetectBtn").disabled = false;
-}
+      if (isBetaflight && $("escDetectBtn")) {
+        $("escDetectBtn").disabled = false;
+      }
     } catch (error) {
       message(
         "detectResult",
@@ -751,7 +737,6 @@ if (isBetaflight && $("escDetectBtn")) {
 }
 
 /* CLOSE PORT */
-
 
 /* ESC DETECTION */
 
@@ -784,7 +769,7 @@ if ($("escDetectBtn")) {
       }
 
       if (count === 0) {
-                        if ($("escMemoryReadBtn")) {
+        if ($("escMemoryReadBtn")) {
           $("escMemoryReadBtn").disabled = true;
         }
 
@@ -819,7 +804,7 @@ if ($("escDetectBtn")) {
         "Отвечают: " + scan.detected,
         "Ошибок: " + scan.failed,
         "",
-              ...scan.escs.map(item => {
+        ...scan.escs.map(item => {
           if (!item.detected) {
             return "M" + item.motor + ": нет ответа — " + item.error;
           }
@@ -837,13 +822,12 @@ if ($("escDetectBtn")) {
             "  MCU: " + decoded.mcuFamily,
             "  Семейство: " + decoded.controllerFamily,
             "  Device ID: " + decoded.deviceId,
-        "  Режим интерфейса: " + decoded.interfaceModeName +
-  " (" + decoded.interfaceMode + ")",
+            "  Режим интерфейса: " + decoded.interfaceModeName +
+              " (" + decoded.interfaceMode + ")",
             "  Raw: " + decoded.raw
           ].join("\n");
-                  })
+        })
       ];
-        
 
       if ($("escState")) {
         $("escState").textContent =
@@ -857,12 +841,12 @@ if ($("escDetectBtn")) {
       );
 
       if ($("escExitBtn")) {
-  $("escExitBtn").disabled = false;
-}
+        $("escExitBtn").disabled = false;
+      }
 
-if ($("escMemoryReadBtn")) {
-  $("escMemoryReadBtn").disabled = scan.detected === 0;
-}
+      if ($("escMemoryReadBtn")) {
+        $("escMemoryReadBtn").disabled = scan.detected === 0;
+      }
 
       log("Проверка ESC завершена: " + scan.detected + "/" + scan.total);
 
@@ -875,7 +859,7 @@ if ($("escMemoryReadBtn")) {
       );
 
       if ($("escState")) $("escState").textContent = "ошибка 4-Way";
-            if ($("escMemoryReadBtn")) {
+      if ($("escMemoryReadBtn")) {
         $("escMemoryReadBtn").disabled = true;
       }
 
@@ -895,7 +879,6 @@ if ($("escMemoryReadBtn")) {
     }
   });
 }
-
 
 /* ESC EXIT */
 
@@ -924,13 +907,13 @@ if ($("escExitBtn")) {
       await fourWay.exitInterface();
 
       fourWay = null;
-if ($("escMemoryReadBtn")) {
-  $("escMemoryReadBtn").disabled = true;
-}
+      if ($("escMemoryReadBtn")) {
+        $("escMemoryReadBtn").disabled = true;
+      }
 
-if ($("escMemoryResult")) {
-  $("escMemoryResult").textContent = "Ожидание подключения ESC.";
-}
+      if ($("escMemoryResult")) {
+        $("escMemoryResult").textContent = "Ожидание подключения ESC.";
+      }
       if ($("escState")) {
         $("escState").textContent = "режим 4-Way завершён";
       }
@@ -1045,10 +1028,10 @@ async function closePort() {
   }
 
   fourWay = null;
- if ($("escMemoryReadBtn")) {
+  if ($("escMemoryReadBtn")) {
     $("escMemoryReadBtn").disabled = true;
   }
- if ($("escMemoryResult")) {
+  if ($("escMemoryResult")) {
     $("escMemoryResult").textContent =
       "Соединение с FC закрыто.";
   }
