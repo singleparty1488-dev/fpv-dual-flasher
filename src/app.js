@@ -165,7 +165,7 @@ for (let id = 1; id <= 4; id++) {
           boardId,
           fc.boardVersion
         );
-
+const diagnostic = diagnoseFC(fc, hardwareProfile);
         const modelEl = $("fcBoardModel" + id);
         const boardEl = $("fcBoardIdentifier" + id);
         const revisionEl = $("fcBoardRevision" + id);
