@@ -344,16 +344,17 @@ export default class Msp {
         return {
           buildInfo: String.fromCharCode(...payload)
         };
-case MSP.SENSOR_CONFIG:
-  if (length < 5) return null;
+      case MSP.SENSOR_CONFIG:
+        if (length < 6) return null;
 
-  return {
-    accelerometerHardware: data.getUint8(0),
-    barometerHardware: data.getUint8(1),
-    magnetometerHardware: data.getUint8(2),
-    rangefinderHardware: data.getUint8(3),
-    opticalflowHardware: data.getUint8(4)
-  };
+        return {
+          accelerometerHardware: data.getUint8(0),
+          barometerHardware: data.getUint8(1),
+          magnetometerHardware: data.getUint8(2),
+          rangefinderHardware: data.getUint8(3),
+          opticalflowHardware: data.getUint8(4),
+          pitotHardware: data.getUint8(5)
+        };
       case MSP.STATUS: {
   if (length < 11) return null;
 
@@ -374,8 +375,8 @@ case MSP.SENSOR_CONFIG:
     currentProfile: data.getUint8(10)
   };
 }
-      case MSP.MSP2_SENSOR_CONFIG_ACTIVE:
-        if (length < 6) return null;
+            case MSP.MSP2_SENSOR_CONFIG_ACTIVE:
+        if (length < 7) return null;
 
         return {
           detectedSensors: {
@@ -385,7 +386,7 @@ case MSP.SENSOR_CONFIG:
             magnetometer: data.getUint8(3),
             rangefinder: data.getUint8(4),
             opticalflow: data.getUint8(5),
-            pitot: length >= 7 ? data.getUint8(6) : 255
+            pitot: data.getUint8(6)
           }
         };
 
