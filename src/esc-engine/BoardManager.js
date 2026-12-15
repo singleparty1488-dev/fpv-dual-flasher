@@ -202,6 +202,7 @@ export default class BoardManager {
 
   
   
+  
   async identifyFC(id) {
     const board = this.requireConnected(id);
 
@@ -211,7 +212,15 @@ export default class BoardManager {
     const boardInfo = await board.msp.getBoardInfo();
     const status = await board.msp.getStatus();
 
-    const activeSensors = status.activeSensors || 0;
+    if (!api || !variant || !version || !boardInfo || !status) {
+      throw new Error("FC вернул неполные данные идентификации.");
+    }
+
+    if (typeof status.activeSensors !== "number") {
+      throw new Error("FC не предоставил корректные флаги MSP_STATUS.");
+    }
+
+    const activeSensors = status.activeSensors;
 
     let sensorConfig = null;
     let activeSensorConfig = null;
@@ -231,10 +240,11 @@ export default class BoardManager {
     const apiParts = apiVersion.split(".").map(Number);
 
     const supportsMsp2Sensors =
-      (apiParts[0] || 0) > 1 ||
+      apiParts.length >= 2 &&
+      apiParts.every(Number.isFinite) &&
       (
-        (apiParts[0] || 0) === 1 &&
-        (apiParts[1] || 0) >= 46
+        apiParts[0] > 1 ||
+        (apiParts[0] === 1 && apiParts[1] >= 46)
       );
 
     if (supportsMsp2Sensors) {
@@ -257,6 +267,8 @@ export default class BoardManager {
       }
     }
 
+    // Это только флаги активности MSP,
+    // а не подтверждение физической исправности датчиков.
     const sensorFlags = {
       accelerometer: Boolean(activeSensors & (1 << 0)),
       barometer: Boolean(activeSensors & (1 << 1)),
@@ -268,8 +280,8 @@ export default class BoardManager {
       variant,
       version,
 
-      boardIdentifier: boardInfo.boardIdentifier,
-      boardVersion: boardInfo.boardVersion,
+      boardIdentifier: boardInfo.boardIdentifier || "",
+      boardVersion: boardInfo.boardVersion ?? null,
 
       sensors: activeSensors,
       sensorFlags,
@@ -295,6 +307,7 @@ export default class BoardManager {
 
     return board.fc;
   }
+
 
 
   async detectESC(id) {
