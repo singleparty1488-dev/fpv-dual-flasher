@@ -74,6 +74,7 @@ export default class BoardManager {
       { length: this.maxBoards },
       (_, index) => {
         const id = index + 1;
+
         return this.getBoard(id) || {
           id,
           status: "empty",
@@ -104,7 +105,9 @@ export default class BoardManager {
 
     for (const other of this.boards.values()) {
       if (other.id !== id && other.port === port) {
-        throw new Error("Этот USB-порт уже назначен другому комплекту.");
+        throw new Error(
+          "Этот USB-порт уже назначен другому комплекту."
+        );
       }
     }
 
@@ -124,7 +127,9 @@ export default class BoardManager {
       }
 
       if (!port.readable || !port.writable) {
-        throw new Error("USB-порт не открыл потоки чтения и записи.");
+        throw new Error(
+          "USB-порт не открыл потоки чтения и записи."
+        );
       }
 
       board.writer = port.writable.getWriter();
@@ -135,13 +140,16 @@ export default class BoardManager {
       );
 
       const serial = (buffer, receive, timeout) =>
-        board.transport.executeCommand(buffer, receive, timeout);
+        board.transport.executeCommand(
+          buffer,
+          receive,
+          timeout
+        );
 
       board.msp = new Msp(serial);
       board.fourWay = new FourWay(serial);
 
       board.status = "connected";
-
       board.readTask = this.readLoop(board);
 
       this.emit("connected", board);
@@ -151,12 +159,16 @@ export default class BoardManager {
       board.error = error.message;
       board.status = "error";
 
-      await this.disconnect(id, { preserveError: true });
+      await this.disconnect(id, {
+        preserveError: true
+      });
 
       board.status = "error";
       board.error = error.message;
 
-      this.emit("error", board, { message: error.message });
+      this.emit("error", board, {
+        message: error.message
+      });
 
       throw error;
     }
@@ -164,7 +176,10 @@ export default class BoardManager {
 
   async readLoop(board) {
     try {
-      while (board.status === "connected" && board.reader) {
+      while (
+        board.status === "connected" &&
+        board.reader
+      ) {
         const { value, done } = await board.reader.read();
 
         if (done) break;
@@ -194,15 +209,30 @@ export default class BoardManager {
     const boardInfo = await board.msp.getBoardInfo();
     const status = await board.msp.getStatus();
 
-  
+    const activeSensors = status.activeSensors;
+
+    const sensorFlags = status.sensorFlags || {
+      accelerometer: Boolean(activeSensors & (1 << 0)),
+      barometer: Boolean(activeSensors & (1 << 1)),
+      gyro: Boolean(activeSensors & (1 << 5))
+    };
 
     board.fc = {
       api,
       variant,
       version,
+
       boardIdentifier: boardInfo.boardIdentifier,
       boardVersion: boardInfo.boardVersion,
-      sensors: status.activeSensors,
+
+      sensors: activeSensors,
+      sensorFlags,
+
+      i2cError: status.i2cError,
+
+      // Флаги MSP не доказывают физическую исправность датчиков.
+      sensorCheckStatus: "not_verified",
+
       identified: Boolean(
         boardInfo.boardIdentifier &&
         boardInfo.boardIdentifier.trim()
@@ -239,7 +269,9 @@ export default class BoardManager {
     const board = this.getBoard(id);
 
     if (!board || board.status !== "connected") {
-      throw new Error(`KIT ${id}: нет активного USB-подключения.`);
+      throw new Error(
+        `KIT ${id}: нет активного USB-подключения.`
+      );
     }
 
     return board;
@@ -282,8 +314,11 @@ export default class BoardManager {
       } catch (_) {}
     }
 
-    if (board.port && board.port.readable === null &&
-        board.port.writable === null) {
+    if (
+      board.port &&
+      board.port.readable === null &&
+      board.port.writable === null
+    ) {
       // Порт уже закрыт браузером.
     } else if (board.port) {
       try {
@@ -301,8 +336,13 @@ export default class BoardManager {
     board.fc = null;
     board.esc = null;
 
-    board.status = options.preserveError ? "error" : "empty";
-    board.error = options.preserveError ? previousError : null;
+    board.status = options.preserveError
+      ? "error"
+      : "empty";
+
+    board.error = options.preserveError
+      ? previousError
+      : null;
 
     this.emit("disconnected", board);
   }
