@@ -338,7 +338,7 @@ export default class Msp {
           boardIdentifier:
             String.fromCharCode(...payload.slice(0, 4)),
           boardVersion:
-            length >= 6 ? data.getUint16(4, true) : 0
+  length >= 6 ? data.getUint16(4, true) : null
         };
 
       case MSP.BUILD_INFO:
