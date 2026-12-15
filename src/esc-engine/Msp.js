@@ -12,6 +12,7 @@ const MSP = {
   SENSOR_CONFIG: 96,
 
   STATUS: 101,
+  RAW_IMU: 102,
   MOTOR: 104,
   BATTERY_STATE: 130,
   UID: 160,
