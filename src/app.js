@@ -54,8 +54,50 @@ function updateKitCard(id, status, details = "") {
   if (disconnect) disconnect.disabled = !connected;
 }
 
-boardManager.subscribe(event
 
+boardManager.subscribe(event => {
+  const id = event.boardId;
+
+  if (event.type === "connecting") {
+    updateKitCard(id, "Подключение...");
+  }
+
+  if (event.type === "connected") {
+    updateKitCard(
+      id,
+      "FC подключён",
+      "USB-порт назначен KIT " + id
+    );
+  }
+
+  if (event.type === "disconnected") {
+    updateKitCard(
+      id,
+      "Ожидание подключения",
+      "USB-порт не назначен."
+    );
+  }
+
+  if (event.type === "error") {
+    updateKitCard(
+      id,
+      "Ошибка подключения",
+      event.message || "Проверь USB."
+    );
+  }
+
+  if (event.type === "fc-detected") {
+    const fc = event.fc;
+
+    updateKitCard(
+      id,
+      "FC обнаружен",
+      "Плата: " + (fc.boardIdentifier || "не определена")
+    );
+  }
+});
+
+/* FOUR KIT BUTTONS */
 
 for (let id = 1; id <= 4; id++) {
   const choose = $("kitChoose" + id);
@@ -65,8 +107,11 @@ for (let id = 1; id <= 4; id++) {
   if (choose) {
     choose.addEventListener("click", async () => {
       if (!navigator.serial || !window.isSecureContext) {
-        updateKitCard(id, "Ошибка подключения",
-          "Нужен Chrome или Edge и HTTPS.");
+        updateKitCard(
+          id,
+          "Ошибка подключения",
+          "Нужен Chrome или Edge и HTTPS."
+        );
         return;
       }
 
@@ -100,72 +145,80 @@ for (let id = 1; id <= 4; id++) {
       try {
         const fc = await boardManager.identifyFC(id);
 
-        
-updateKitCard(
-  id,
-  "FC обнаружен",
-  "KIT " + id +
-  " · FC: " + fc.variant +
-  " · Firmware: " + fc.version +
-  " · Board ID: " + (fc.boardIdentifier || "не определён") +
-  " · HW Rev: " + (fc.boardVersion ?? "неизвестна")
-);
+        updateKitCard(
+          id,
+          "FC обнаружен",
+          "KIT " + id +
+          " · FC: " + fc.variant +
+          " · Firmware: " + fc.version +
+          " · Board ID: " + (fc.boardIdentifier || "не определён") +
+          " · HW Rev: " + (fc.boardVersion ?? "неизвестна")
+        );
 
+        const boardId = fc.boardIdentifier || "не определён";
+        const revision = fc.boardVersion ?? "неизвестна";
 
-const boardId = fc.boardIdentifier || "не определён";
-const revision = fc.boardVersion ?? "неизвестна";
+        const hardwareProfile = getFcHardwareProfile(
+          boardId,
+          fc.boardVersion
+        );
 
-const hardwareProfile = getFcHardwareProfile(
-  boardId,
-  fc.boardVersion
-);
+        const modelEl = $("fcBoardModel" + id);
+        const boardEl = $("fcBoardIdentifier" + id);
+        const revisionEl = $("fcBoardRevision" + id);
+        const profileEl = $("fcProfileStatus" + id);
+        const sensorsEl = $("fcExpectedSensors" + id);
+        const reportEl = $("fcHardwareReport" + id);
+        const permissionEl = $("fcFlashPermission" + id);
 
-const modelEl = $("fcBoardModel" + id);
-const boardEl = $("fcBoardIdentifier" + id);
-const revisionEl = $("fcBoardRevision" + id);
-const profileEl = $("fcProfileStatus" + id);
-const sensorsEl = $("fcExpectedSensors" + id);
-const reportEl = $("fcHardwareReport" + id);
-const permissionEl = $("fcFlashPermission" + id);
+        if (modelEl) {
+          modelEl.textContent = hardwareProfile
+            ? hardwareProfile.name || "Модель подтверждена"
+            : "Модель не подтверждена";
+        }
 
-if (modelEl) {
-  modelEl.textContent = hardwareProfile
-    ? hardwareProfile.name || "Модель подтверждена"
-    : "Модель не подтверждена";
-}
+        if (boardEl) {
+          boardEl.textContent = boardId;
+        }
 
-if (boardEl) boardEl.textContent = boardId;
-if (revisionEl) revisionEl.textContent = revision;
+        if (revisionEl) {
+          revisionEl.textContent = revision;
+        }
 
-if (profileEl) {
-  profileEl.textContent = hardwareProfile
-    ? "Проверенный профиль найден"
-    : "Профиль не найден";
-}
+        if (profileEl) {
+          profileEl.textContent = hardwareProfile
+            ? "Проверенный профиль найден"
+            : "Профиль не найден";
+        }
 
-if (sensorsEl) {
-  sensorsEl.textContent = hardwareProfile
-    ? (hardwareProfile.expectedSensors || []).join(", ")
-    : "Нет проверенного профиля этой модели FC.";
-}
+        if (sensorsEl) {
+          sensorsEl.textContent = hardwareProfile
+            ? (hardwareProfile.expectedSensors || []).join(", ")
+            : "Нет проверенного профиля этой модели FC.";
+        }
 
-if (reportEl) {
-  reportEl.textContent = hardwareProfile
-    ? "Профиль найден. Физическая проверка датчиков ещё не выполнена."
-    : "Диагностика невозможна: аппаратный профиль отсутствует.";
-}
+        if (reportEl) {
+          reportEl.textContent = hardwareProfile
+            ? "Профиль найден. Физическая проверка датчиков ещё не выполнена."
+            : "Диагностика невозможна: аппаратный профиль отсутствует.";
+        }
 
-if (permissionEl) {
-  permissionEl.textContent =
-    "ПРОШИВКА ЗАБЛОКИРОВАНА: требуется подтверждённая проверка датчиков.";
-}
-
-
+        if (permissionEl) {
+          permissionEl.textContent =
+            "ПРОШИВКА ЗАБЛОКИРОВАНА: требуется подтверждённая проверка датчиков.";
+        }
 
         log("KIT " + id + ": FC обнаружен.");
+
       } catch (error) {
-        updateKitCard(id, "Ошибка проверки", error.message);
+        updateKitCard(
+          id,
+          "Ошибка проверки",
+          error.message
+        );
+
         log("KIT " + id + ": " + error.message);
+
       } finally {
         detect.disabled = false;
       }
@@ -180,7 +233,11 @@ if (permissionEl) {
         await boardManager.disconnect(id);
         log("KIT " + id + ": отключён.");
       } catch (error) {
-        updateKitCard(id, "Ошибка отключения", error.message);
+        updateKitCard(
+          id,
+          "Ошибка отключения",
+          error.message
+        );
       }
     });
   }
