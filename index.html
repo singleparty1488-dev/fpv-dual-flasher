@@ -4,295 +4,358 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#17142b">
+  <meta name="theme-color" content="#080d13">
+  <meta name="description" content="FPV Dual Flasher — диагностика и управление прошивками FC и ESC">
   <title>FPV Dual Flasher</title>
 </head>
 <body>
 
-<h1>✈️ FPV Dual Flasher</h1>
-<p class="sub">Аэродром прошивок · диагностика FC и ESC · Browser Platform</p>
+<header class="container">
+  <h1>FPV DUAL FLASHER</h1>
+  <p class="sub">FLIGHT CONTROL SYSTEM · MULTI-BOARD WORKSPACE</p>
+</header>
 
-<div class="grid">
-  <button class="card" data-info="USB Device Manager — обнаружение последовательного порта.">
-    <span class="emoji">🧑‍✈️</span>
-    <b>USB Device Manager</b>
-    <span class="small muted">Обнаружение устройств</span>
-  </button>
+<main class="container">
 
-  <button class="card" data-info="FC Flasher — модуль полётного контроллера.">
-    <span class="emoji">🧑‍🔧</span>
-    <b>FC Flasher</b>
-    <span class="small muted">Betaflight / MSP / DFU</span>
-  </button>
+  <section>
+    <h2>КОМПЛЕКТЫ ОБОРУДОВАНИЯ</h2>
+    <p class="sub">Рабочая панель четырёх независимых FPV-комплектов</p>
 
-  <button class="card" data-info="ESC Flasher — модуль регуляторов через FC Passthrough.">
-    <span class="emoji">🔧</span>
-    <b>ESC Flasher</b>
-    <span class="small muted">BLHeli_S / Bluejay / AM32</span>
-  </button>
+    <div class="grid">
+      <button class="card" data-info="KIT 01 — первый комплект FC + ESC. Слот подготовлен для подключения.">
+        <span class="status"><span class="dot warn"></span>KIT 01</span>
+        <h3>FLIGHT UNIT 01</h3>
+        <p>FC <span class="muted">/</span> ESC</p>
+        <span class="small muted">Ожидание подключения</span>
+      </button>
 
-  <button class="card" data-info="Dual Engine — последовательная работа с FC и ESC.">
-    <span class="emoji">⚙️</span>
-    <b>Dual Engine</b>
-    <span class="small muted">Режим Both</span>
-  </button>
-</div>
+      <button class="card" data-info="KIT 02 — второй комплект FC + ESC. Слот подготовлен для подключения.">
+        <span class="status"><span class="dot warn"></span>KIT 02</span>
+        <h3>FLIGHT UNIT 02</h3>
+        <p>FC <span class="muted">/</span> ESC</p>
+        <span class="small muted">Ожидание подключения</span>
+      </button>
 
-<div class="panel" id="cardInfo">
-  Выбери модуль, чтобы узнать его назначение.
-</div>
+      <button class="card" data-info="KIT 03 — третий комплект FC + ESC. Слот подготовлен для подключения.">
+        <span class="status"><span class="dot warn"></span>KIT 03</span>
+        <h3>FLIGHT UNIT 03</h3>
+        <p>FC <span class="muted">/</span> ESC</p>
+        <span class="small muted">Ожидание подключения</span>
+      </button>
 
-<h2>1. Совместимость браузера</h2>
-<div class="panel">
-  <div class="row">
-    <span class="status">
-      <span id="serialDot" class="dot"></span>
-      <span id="serialStatus">Проверка Web Serial…</span>
-    </span>
-    <span class="status">
-      <span id="secureDot" class="dot"></span>
-      <span id="secureStatus">Проверка HTTPS…</span>
-    </span>
-  </div>
-  <p id="browserAdvice" class="sub"></p>
-  <div class="note">
-    Для реального USB/COM-подключения используй Chrome или Edge на компьютере.
-    iPhone Safari не поддерживает Web Serial.
-  </div>
-</div>
+      <button class="card" data-info="KIT 04 — четвёртый комплект FC + ESC. Слот подготовлен для подключения.">
+        <span class="status"><span class="dot warn"></span>KIT 04</span>
+        <h3>FLIGHT UNIT 04</h3>
+        <p>FC <span class="muted">/</span> ESC</p>
+        <span class="small muted">Ожидание подключения</span>
+      </button>
+    </div>
 
-<h2>2. USB Device Manager</h2>
-<div class="panel">
-  <p class="sub">
-    Подключи полётник USB-кабелем. Закрой Betaflight Configurator
-    и другие программы, которые могут занимать порт.
-  </p>
+    <div class="panel" id="cardInfo">
+      Выбери комплект, чтобы увидеть его описание.
+    </div>
+  </section>
 
-  <div class="row">
-    <button class="btn primary" id="chooseBtn">＋ Выбрать USB/COM-порт</button>
-    <button class="btn" id="refreshBtn">Обновить</button>
-  </div>
+  <section>
+    <h2>СИСТЕМА И ПОДКЛЮЧЕНИЕ</h2>
 
-  <label for="portSelect">Выбранное устройство:</label>
-  <select id="portSelect">
-    <option value="">Сначала выбери порт</option>
-  </select>
+    <div class="panel">
+      <div class="row">
+        <span class="status">
+          <span id="serialDot" class="dot"></span>
+          <span id="serialStatus">Проверка Web Serial…</span>
+        </span>
+        <span class="status">
+          <span id="secureDot" class="dot"></span>
+          <span id="secureStatus">Проверка HTTPS…</span>
+        </span>
+      </div>
 
-  <div id="deviceInfo" class="muted small">Устройство ещё не выбрано.</div>
-  <div id="connectionMessage"></div>
-</div>
+      <p id="browserAdvice" class="sub"></p>
 
-<h2>3. Проверка FC через Betaflight MSP</h2>
-<div class="panel">
-  <p>Проверка выполняет запросы чтения:</p>
-  <ul>
-    <li>MSP_API_VERSION — версия API.</li>
-    <li>MSP_FC_VARIANT — семейство прошивки.</li>
-    <li>MSP_FC_VERSION — версия прошивки.</li>
-    <li>MSP_STATUS — состояние датчиков.</li>
-  </ul>
+      <div class="note">
+        Для реального USB-подключения используй Chrome или Edge на ПК.
+        iPhone Safari не поддерживает Web Serial.
+      </div>
+    </div>
+  </section>
 
-  <div class="row">
-    <button class="btn green" id="detectBtn" disabled>Определить Betaflight</button>
-    <button class="btn" id="closeBtn" disabled>Закрыть порт</button>
-  </div>
+  <section>
+    <h2>USB DEVICE MANAGER</h2>
 
-  <div id="detectResult" aria-live="polite"></div>
-</div>
+    <div class="panel">
+      <p class="sub">
+        Подключение FC через USB Type-C.
+        ESC управляется через FC Passthrough.
+      </p>
 
-<h2>4. Диагностика датчиков FC</h2>
-<div class="panel" id="sensorDiagnostics">
-  <h3>Состояние датчиков</h3>
-  <div id="sensorResult">
-    <p class="muted">Ожидание проверки полётного контроллера.</p>
-  </div>
-  <div class="note">
-    Отсутствие флага датчика не доказывает физическую неисправность.
-    Это предварительная диагностика по данным Betaflight.
-  </div>
-</div>
+      <div class="row">
+        <button class="btn primary" id="chooseBtn">＋ Выбрать USB/COM-порт</button>
+        <button class="btn" id="refreshBtn">Обновить</button>
+      </div>
 
-<h2>5. Разделение FC / ESC</h2>
-<div class="panel">
-  <div class="row">
-    <span class="status">
-      <span class="dot warn"></span>
-      FC: <b id="fcState">не проверен</b>
-    </span>
-    <span class="status">
-      <span class="dot warn"></span>
-      ESC: <b id="escState">не проверен</b>
-    </span>
-    </p>
-  </div>
-   </div>
+      <label for="portSelect">Выбранное устройство</label>
+      <select id="portSelect">
+        <option value="">Сначала выбери порт</option>
+      </select>
 
-<h2>6. Настройки моторов ESC</h2>
+      <div id="deviceInfo" class="muted small">Устройство ещё не выбрано.</div>
+      <div id="connectionMessage"></div>
+    </div>
+  </section>
 
-  <p class="sub">
-    Подключение к регуляторам через Betaflight FC Passthrough
-    и протокол BLHeli 4-Way.
-  </p>
+  <section>
+    <h2>FLIGHT CONTROLLER</h2>
 
-  <div class="row">
-    <button class="btn green" id="escDetectBtn" disabled>
-      Обнаружить ESC
-    </button>
+    <div class="panel">
+      <div class="row">
+        <span class="status">
+          <span class="dot warn"></span>
+          FC: <b id="fcState">не проверен</b>
+        </span>
+      </div>
 
-    <button class="btn" id="escExitBtn" disabled>
-      Выйти из режима ESC
-    </button>
-  </div>
+      <p>Идентификация контроллера через Betaflight MSP.</p>
 
-  <div id="escResult" aria-live="polite">
-    <p class="muted">
-      Сначала необходимо определить полётный контроллер.
-    </p>
-  </div>
-  <div class="panel" id="escMemoryPanel">
-  <h3>Чтение памяти ESC</h3>
+      <div class="note">
+        Проверяются API, семейство контроллера, версия прошивки и состояние датчиков.
+      </div>
 
-  <p class="sub">
-    Безопасное чтение Flash и EEPROM без изменения данных.
-  </p>
+      <div class="row">
+        <button class="btn green" id="detectBtn" disabled>Определить Betaflight</button>
+        <button class="btn" id="closeBtn" disabled>Закрыть порт</button>
+      </div>
 
-  <label for="escMemoryMotor">Канал ESC</label>
-  <select id="escMemoryMotor">
-    <option value="0">M1</option>
-    <option value="1">M2</option>
-    <option value="2">M3</option>
-    <option value="3">M4</option>
-  </select>
+      <div id="detectResult" aria-live="polite"></div>
+    </div>
+  </section>
 
-  <label for="escMemoryType">Тип памяти</label>
-  <select id="escMemoryType">
-    <option value="flash">Flash</option>
-    <option value="eeprom">EEPROM</option>
-  </select>
+  <section>
+    <h2>FC SENSOR DIAGNOSTICS</h2>
 
-  <label for="escMemoryAddress">Начальный адрес (HEX)</label>
-  <input id="escMemoryAddress" value="0000" maxlength="4">
+    <div class="panel" id="sensorDiagnostics">
+      <h3>Состояние датчиков</h3>
+      <div id="sensorResult">
+        <p class="muted">Ожидание проверки полётного контроллера.</p>
+      </div>
 
-  <label for="escMemoryLength">Длина (байт)</label>
-  <input id="escMemoryLength" type="number" min="1" max="4096" value="256">
+      <div class="note">
+        Отсутствие флага датчика не доказывает физическую неисправность.
+        Это предварительная диагностика по данным Betaflight.
+      </div>
+    </div>
+  </section>
 
-  <button class="btn green" id="escMemoryReadBtn" disabled>
-    Прочитать память
-  </button>
+  <section>
+    <h2>ESC CONTROL SYSTEM</h2>
 
-  <pre id="escMemoryResult">Ожидание подключения ESC.</pre>
-</div>
+    <div class="panel">
+      <div class="row">
+        <span class="status">
+          <span class="dot warn"></span>
+          ESC: <b id="escState">не проверен</b>
+        </span>
+      </div>
 
-<h2>6. Настройки моторов ESC</h2>
-<div class="panel" id="motorSettings">
-  <p class="sub">
-    Индивидуальный выбор частоты PWM для каждого регулятора.
-  </p>
+      <p class="sub">
+        Обнаружение регуляторов через FC Passthrough и протокол BLHeli 4-Way.
+      </p>
 
-  <div class="row">
-    <button class="btn" id="all24">Все моторы — 24 кГц</button>
-    <button class="btn" id="all48">Все моторы — 48 кГц</button>
-  </div>
+      <div class="row">
+        <button class="btn green" id="escDetectBtn" disabled>
+          Обнаружить ESC
+        </button>
 
-  <div class="motor-row">
-    <b>Мотор M1</b>
-    <select id="motor1">
-      <option value="24">Оставить 24 кГц</option>
-      <option value="48">Прошить на 48 кГц</option>
-    </select>
-  </div>
+        <button class="btn" id="escExitBtn" disabled>
+          Выйти из режима ESC
+        </button>
+      </div>
 
-  <div class="motor-row">
-    <b>Мотор M2</b>
-    <select id="motor2">
-      <option value="24">Оставить 24 кГц</option>
-      <option value="48">Прошить на 48 кГц</option>
-    </select>
-  </div>
+      <div id="escResult" aria-live="polite">
+        <p class="muted">Сначала необходимо определить полётный контроллер.</p>
+      </div>
+    </div>
+  </section>
 
-  <div class="motor-row">
-    <b>Мотор M3</b>
-    <select id="motor3">
-      <option value="24">Оставить 24 кГц</option>
-      <option value="48">Прошить на 48 кГц</option>
-    </select>
-  </div>
+  <section>
+    <h2>ESC MEMORY READER</h2>
 
-  <div class="motor-row">
-    <b>Мотор M4</b>
-    <select id="motor4">
-      <option value="24">Оставить 24 кГц</option>
-      <option value="48">Прошить на 48 кГц</option>
-    </select>
-  </div>
+    <div class="panel" id="escMemoryPanel">
+      <p class="sub">Безопасное чтение Flash и EEPROM без изменения данных.</p>
 
-  <div id="motorSummary" class="note">
-    Все моторы: 24 кГц. Прошивка ESC пока не запускается.
-  </div>
-</div>
-<h2>6. Firmware Manager — локальные прошивки</h2>
-<div class="panel">
-  <p class="sub">
-    Файлы читаются локально в браузере и не отправляются на сервер.
-  </p>
+      <label for="escMemoryMotor">Канал ESC</label>
+      <select id="escMemoryMotor">
+        <option value="0">M1</option>
+        <option value="1">M2</option>
+        <option value="2">M3</option>
+        <option value="3">M4</option>
+      </select>
 
-  <h3>FC Firmware</h3>
-  <input type="file" id="fcFirmwareFile" accept=".hex,.bin,.dfu">
-  <div id="fcFirmwareInfo" class="muted small">Файл FC не выбран.</div>
+      <label for="escMemoryType">Тип памяти</label>
+      <select id="escMemoryType">
+        <option value="flash">Flash</option>
+        <option value="eeprom">EEPROM</option>
+      </select>
 
-  <hr>
+      <label for="escMemoryAddress">Начальный адрес (HEX)</label>
+      <input id="escMemoryAddress" value="0000" maxlength="4">
 
-  <h3>ESC Firmware</h3>
-  <input type="file" id="escFirmwareFile" accept=".hex,.bin">
-  <div id="escFirmwareInfo" class="muted small">Файл ESC не выбран.</div>
+      <label for="escMemoryLength">Длина (байт)</label>
+      <input id="escMemoryLength" type="number" min="1" max="4096" value="256">
 
-  <hr>
+      <button class="btn green" id="escMemoryReadBtn" disabled>
+        Прочитать память
+      </button>
 
-  <div class="row">
-    <button class="btn green" id="checkFirmwareBtn">Проверить оба файла</button>
-  </div>
+      <pre id="escMemoryResult">Ожидание подключения ESC.</pre>
+    </div>
+  </section>
 
-  <div id="firmwareCheckResult"></div>
+  <section>
+    <h2>ESC MOTOR PROFILE</h2>
 
-  <div class="note">
-    SHA-256 проверяет идентичность файла, но не подтверждает совместимость
-    с конкретной платой. Запись прошивки пока отключена.
-  </div>
-</div>
+    <div class="panel" id="motorSettings">
+      <p class="sub">
+        Индивидуальный выбор частоты PWM для каждого регулятора.
+      </p>
 
-<h2>7. Mock Mode — симулятор</h2>
-<div class="panel">
-  <div class="row">
-    <button class="btn green" id="mockBtn">Запустить тест</button>
-    <button class="btn" id="clearBtn">Очистить журнал</button>
-    <span class="status"><span class="dot good"></span>MOCK MODE</span>
-  </div>
+      <div class="row">
+        <button class="btn" id="all24">Все моторы — 24 кГц</button>
+        <button class="btn" id="all48">Все моторы — 48 кГц</button>
+      </div>
 
-  <pre id="log">[SYSTEM] FPV Dual Flasher запущен.
+      <div class="motor-row">
+        <b>Мотор M1</b>
+        <select id="motor1">
+          <option value="24">Оставить 24 кГц</option>
+          <option value="48">Прошить на 48 кГц</option>
+        </select>
+      </div>
+
+      <div class="motor-row">
+        <b>Мотор M2</b>
+        <select id="motor2">
+          <option value="24">Оставить 24 кГц</option>
+          <option value="48">Прошить на 48 кГц</option>
+        </select>
+      </div>
+
+      <div class="motor-row">
+        <b>Мотор M3</b>
+        <select id="motor3">
+          <option value="24">Оставить 24 кГц</option>
+          <option value="48">Прошить на 48 кГц</option>
+        </select>
+      </div>
+
+      <div class="motor-row">
+        <b>Мотор M4</b>
+        <select id="motor4">
+          <option value="24">Оставить 24 кГц</option>
+          <option value="48">Прошить на 48 кГц</option>
+        </select>
+      </div>
+
+      <div id="motorSummary" class="note">
+        Все моторы: 24 кГц. Прошивка ESC пока не запускается.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>FIRMWARE MANAGER</h2>
+
+    <div class="panel">
+      <p class="sub">
+        Файлы читаются локально в браузере и не отправляются на сервер.
+      </p>
+
+      <h3>FC Firmware</h3>
+      <input type="file" id="fcFirmwareFile" accept=".hex,.bin,.dfu">
+      <div id="fcFirmwareInfo" class="muted small">Файл FC не выбран.</div>
+
+      <hr>
+
+      <h3>ESC Firmware</h3>
+      <input type="file" id="escFirmwareFile" accept=".hex,.bin">
+      <div id="escFirmwareInfo" class="muted small">Файл ESC не выбран.</div>
+
+      <hr>
+
+      <div class="row">
+        <button class="btn green" id="checkFirmwareBtn">Проверить оба файла</button>
+      </div>
+
+      <div id="firmwareCheckResult"></div>
+
+      <div class="note">
+        SHA-256 проверяет идентичность файла, но не подтверждает совместимость
+        с конкретной платой. Запись прошивки пока отключена.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>MULTI-BOARD WORKFLOW</h2>
+
+    <div class="panel">
+      <p class="sub">
+        Целевая последовательность: KIT 01 → KIT 02 → KIT 03 → KIT 04.
+      </p>
+
+      <div class="note">
+        Мультиподключение четырёх FC, независимое назначение USB-портов
+        и автоматическая прошивка пока не реализованы.
+        Сейчас доступен один активный USB-сеанс.
+      </div>
+
+      <button class="btn primary" disabled>
+        START MULTI FLASHING — скоро
+      </button>
+    </div>
+  </section>
+
+  <section>
+    <h2>SYSTEM LOG</h2>
+
+    <div class="panel">
+      <div class="row">
+        <button class="btn green" id="mockBtn">Запустить тест</button>
+        <button class="btn" id="clearBtn">Очистить журнал</button>
+        <span class="status"><span class="dot good"></span>MOCK MODE</span>
+      </div>
+
+      <pre id="log">[SYSTEM] FPV Dual Flasher запущен.
 [INFO] Реальные операции прошивки отключены.</pre>
-</div>
+    </div>
+  </section>
 
-<h2>8. Статус разработки</h2>
-<div class="panel">
-  <p>✅ Интерфейс и адаптация под мобильные устройства.</p>
-  <p>✅ Подключение USB/COM через Web Serial.</p>
-  <p>✅ Получение VID/PID.</p>
-  <p>✅ Идентификация Betaflight через MSP.</p>
-  <p>✅ Запрос MSP_STATUS для диагностики датчиков.</p>
-  <p>✅ Локальная загрузка файлов FC и ESC.</p>
-  <p>✅ Вычисление SHA-256.</p>
-  <p>⏳ Отображение и расширенная диагностика датчиков.</p>
-  <p>⏳ Проверка совместимости firmware targets.</p>
-  <p>⏳ DFU и реальная прошивка FC.</p>
-  <p>⏳ Bluejay через FC Passthrough.</p>
-  <p>⏳ Индивидуальные настройки каждого ESC.</p>
-  <p>⏳ Автоматическая последовательность FC → ESC.</p>
+  <section>
+    <h2>DEVELOPMENT STATUS</h2>
 
-  <div class="error">
-    Запись прошивки пока отключена. Не считай обнаружение COM-порта
-    или вычисление SHA-256 подтверждением совместимости устройства.
-  </div>
-</div>
+    <div class="panel">
+      <p>✓ USB/COM через Web Serial.</p>
+      <p>✓ Получение VID/PID.</p>
+      <p>✓ Идентификация Betaflight через MSP.</p>
+      <p>✓ Диагностика датчиков по MSP_STATUS.</p>
+      <p>✓ Обнаружение ESC через 4-Way.</p>
+      <p>✓ Чтение Flash и EEPROM ESC.</p>
+      <p>✓ Локальная загрузка файлов FC и ESC.</p>
+      <p>✓ Вычисление SHA-256.</p>
+      <p>○ Проверка совместимости firmware targets.</p>
+      <p>○ Запись прошивки FC.</p>
+      <p>○ Запись Bluejay через FC Passthrough.</p>
+      <p>○ Полные настройки ESC и направление каждого мотора.</p>
+      <p>○ Четыре независимых USB-канала.</p>
+      <p>○ Автоматическая последовательность FC → ESC.</p>
+
+      <div class="error">
+        Обнаружение платы и чтение памяти не означают, что запись прошивки уже работает.
+      </div>
+    </div>
+  </section>
+
+</main>
 
 <script type="module" src="/src/main.js"></script>
 </body>
