@@ -483,7 +483,17 @@ case MSP.SENSOR_CONFIG:
   getStatus() {
     return this.send(MSP.STATUS);
   }
+  getSensorConfig() {
+    return this.send(MSP.SENSOR_CONFIG);
+  }
 
+  getActiveSensorConfig() {
+    return this.send(MSP.MSP2_SENSOR_CONFIG_ACTIVE);
+  }
+
+  getActiveGyroSensors() {
+    return this.send(MSP.MSP2_GYRO_SENSOR_ACTIVE);
+  }
   getUid() {
     return this.send(MSP.UID);
   }
