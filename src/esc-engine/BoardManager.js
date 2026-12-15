@@ -219,7 +219,7 @@ export default class BoardManager {
     if (typeof status.activeSensors !== "number") {
       throw new Error("FC не предоставил корректные флаги MSP_STATUS.");
     }
-
+const activeSensors = status.activeSensors;
     const sensorQueryErrors = [];
 
     let rawImu = null;
@@ -295,10 +295,11 @@ export default class BoardManager {
       sensors: activeSensors,
       sensorFlags,
 
-      sensorConfig,
-      activeSensorConfig,
-      activeGyroSensors,
-      sensorQueryErrors,
+      rawImu,
+sensorConfig,
+activeSensorConfig,
+activeGyroSensors,
+sensorQueryErrors,
 
       i2cError: status.i2cError,
 
