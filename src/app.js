@@ -54,38 +54,7 @@ function updateKitCard(id, status, details = "") {
   if (disconnect) disconnect.disabled = !connected;
 }
 
-boardManager.subscribe(event => {
-  const id = event.boardId;
-
-  if (event.type === "connecting") {
-    updateKitCard(id, "Подключение...");
-  }
-
-  if (event.type === "connected") {
-    updateKitCard(id, "FC подключён", "USB-порт назначен KIT " + id);
-  }
-
-  if (event.type === "disconnected") {
-    updateKitCard(id, "Ожидание подключения", "USB-порт не назначен.");
-  }
-
-  if (event.type === "error") {
-    updateKitCard(id, "Ошибка подключения", event.message || "Проверь USB.");
-  }
-});
-  
-  if (event.type === "fc-detected") {
-    const fc = event.fc;
-
-    updateKitCard(
-      id,
-      "FC обнаружен",
-      "Плата: " + (fc.boardIdentifier || "не определена")
-    );
-  }
-});
-
-/* FOUR KIT BUTTONS */
+boardManager.subscribe(event
 
 
 for (let id = 1; id <= 4; id++) {
