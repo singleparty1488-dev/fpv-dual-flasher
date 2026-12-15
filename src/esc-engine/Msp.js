@@ -345,7 +345,22 @@ export default class Msp {
         return {
           buildInfo: String.fromCharCode(...payload)
         };
-            
+                  case MSP.RAW_IMU: {
+        if (length < 18) return null;
+
+        const readVector = offset => [
+          data.getInt16(offset, true),
+          data.getInt16(offset + 2, true),
+          data.getInt16(offset + 4, true)
+        ];
+
+        return {
+          accelerometer: readVector(0),
+          gyro: readVector(6),
+          magnetometer: readVector(12),
+          received: true
+        };
+      }
       case MSP.SENSOR_CONFIG:
         if (length < 3) return null;
 
