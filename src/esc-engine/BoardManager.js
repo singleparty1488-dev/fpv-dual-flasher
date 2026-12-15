@@ -185,7 +185,36 @@ export default class BoardManager {
     }
   }
 
+  
   async identifyFC(id) {
+    const board = this.requireConnected(id);
+
+    const api = await board.msp.getApiVersion();
+    const variant = await board.msp.getFcVariant();
+    const version = await board.msp.getFcVersion();
+    const boardInfo = await board.msp.getBoardInfo();
+    const status = await board.msp.getStatus();
+
+    board.fc = {
+      api,
+      variant,
+      version,
+      boardIdentifier: boardInfo.boardIdentifier,
+      boardVersion: boardInfo.boardVersion,
+      sensors: status.activeSensors,
+      identified: Boolean(
+        boardInfo.boardIdentifier &&
+        boardInfo.boardIdentifier.trim()
+      )
+    };
+
+    this.emit("fc-detected", board, {
+      fc: board.fc
+    });
+
+    return board.fc;
+  }
+
     const board = this.requireConnected(id);
 
     const api = await board.msp.getApiVersion();
