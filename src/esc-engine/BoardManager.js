@@ -220,7 +220,8 @@ export default class BoardManager {
       throw new Error("FC не предоставил корректные флаги MSP_STATUS.");
     }
 
-    const activeSensors = status.activeSensors;
+    const sensorQueryErrors = [];
+
     let rawImu = null;
 
     try {
