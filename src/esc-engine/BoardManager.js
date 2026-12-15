@@ -201,6 +201,7 @@ export default class BoardManager {
   }
 
   
+  
   async identifyFC(id) {
     const board = this.requireConnected(id);
 
@@ -210,16 +211,7 @@ export default class BoardManager {
     const boardInfo = await board.msp.getBoardInfo();
     const status = await board.msp.getStatus();
 
-    const apiParts = String(api.apiVersion || "")
-      .split(".")
-      .map(Number);
-
-    const apiMajor = apiParts[0] || 0;
-    const apiMinor = apiParts[1] || 0;
-
-    const supportsMsp2Sensors =
-      apiMajor > 1 ||
-      (apiMajor === 1 && apiMinor >= 46);
+    const activeSensors = status.activeSensors || 0;
 
     let sensorConfig = null;
     let activeSensorConfig = null;
@@ -234,6 +226,16 @@ export default class BoardManager {
         "MSP_SENSOR_CONFIG: " + error.message
       );
     }
+
+    const apiVersion = String(api.apiVersion || "");
+    const apiParts = apiVersion.split(".").map(Number);
+
+    const supportsMsp2Sensors =
+      (apiParts[0] || 0) > 1 ||
+      (
+        (apiParts[0] || 0) === 1 &&
+        (apiParts[1] || 0) >= 46
+      );
 
     if (supportsMsp2Sensors) {
       try {
@@ -253,15 +255,9 @@ export default class BoardManager {
           "MSP2_GYRO_SENSOR_ACTIVE: " + error.message
         );
       }
-    } else {
-      sensorQueryErrors.push(
-        "MSP2-команды недоступны: API ниже 1.46."
-      );
     }
 
-    const activeSensors = status.activeSensors;
-
-    const sensorFlags = status.sensorFlags || {
+    const sensorFlags = {
       accelerometer: Boolean(activeSensors & (1 << 0)),
       barometer: Boolean(activeSensors & (1 << 1)),
       gyro: Boolean(activeSensors & (1 << 5))
@@ -281,7 +277,6 @@ export default class BoardManager {
       sensorConfig,
       activeSensorConfig,
       activeGyroSensors,
-
       sensorQueryErrors,
 
       i2cError: status.i2cError,
@@ -301,8 +296,6 @@ export default class BoardManager {
     return board.fc;
   }
 
-
-   
 
   async detectESC(id) {
     const board = this.requireConnected(id);
