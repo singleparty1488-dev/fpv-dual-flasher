@@ -130,7 +130,55 @@ updateKitCard(
   " · HW Rev: " + (fc.boardVersion ?? "неизвестна")
 );
 
-// Индивидуальная аппаратная панель KIT
+
+const boardId = fc.boardIdentifier || "не определён";
+const revision = fc.boardVersion ?? "неизвестна";
+
+const hardwareProfile = getFcHardwareProfile(
+  boardId,
+  fc.boardVersion
+);
+
+const modelEl = $("fcBoardModel" + id);
+const boardEl = $("fcBoardIdentifier" + id);
+const revisionEl = $("fcBoardRevision" + id);
+const profileEl = $("fcProfileStatus" + id);
+const sensorsEl = $("fcExpectedSensors" + id);
+const reportEl = $("fcHardwareReport" + id);
+const permissionEl = $("fcFlashPermission" + id);
+
+if (modelEl) {
+  modelEl.textContent = hardwareProfile
+    ? hardwareProfile.name || "Модель подтверждена"
+    : "Модель не подтверждена";
+}
+
+if (boardEl) boardEl.textContent = boardId;
+if (revisionEl) revisionEl.textContent = revision;
+
+if (profileEl) {
+  profileEl.textContent = hardwareProfile
+    ? "Проверенный профиль найден"
+    : "Профиль не найден";
+}
+
+if (sensorsEl) {
+  sensorsEl.textContent = hardwareProfile
+    ? (hardwareProfile.expectedSensors || []).join(", ")
+    : "Нет проверенного профиля этой модели FC.";
+}
+
+if (reportEl) {
+  reportEl.textContent = hardwareProfile
+    ? "Профиль найден. Физическая проверка датчиков ещё не выполнена."
+    : "Диагностика невозможна: аппаратный профиль отсутствует.";
+}
+
+if (permissionEl) {
+  permissionEl.textContent =
+    "ПРОШИВКА ЗАБЛОКИРОВАНА: требуется подтверждённая проверка датчиков.";
+}
+
 
 
         log("KIT " + id + ": FC обнаружен.");
