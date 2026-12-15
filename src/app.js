@@ -2,6 +2,7 @@
 import SerialTransport from "./esc-engine/SerialTransport.js";
 import Msp from "./esc-engine/Msp.js";
 import FourWay, { decodeDeviceInfo } from "./esc-engine/FourWay.js";
+import BoardManager from "./esc-engine/BoardManager.js";
 (function () {
 "use strict";
 
