@@ -6,6 +6,9 @@ import BoardManager from "./esc-engine/BoardManager.js";
 import {
   getFcHardwareProfile
 } from "./esc-engine/FcHardwareProfiles.js";
+import {
+  diagnoseFC
+} from "./esc-engine/FcDiagnostics.js";
 (function () {
 "use strict";
 
