@@ -200,6 +200,7 @@ export default class BoardManager {
     }
   }
 
+  
   async identifyFC(id) {
     const board = this.requireConnected(id);
 
@@ -209,6 +210,55 @@ export default class BoardManager {
     const boardInfo = await board.msp.getBoardInfo();
     const status = await board.msp.getStatus();
 
+    const apiParts = String(api.apiVersion || "")
+      .split(".")
+      .map(Number);
+
+    const apiMajor = apiParts[0] || 0;
+    const apiMinor = apiParts[1] || 0;
+
+    const supportsMsp2Sensors =
+      apiMajor > 1 ||
+      (apiMajor === 1 && apiMinor >= 46);
+
+    let sensorConfig = null;
+    let activeSensorConfig = null;
+    let activeGyroSensors = null;
+
+    const sensorQueryErrors = [];
+
+    try {
+      sensorConfig = await board.msp.getSensorConfig();
+    } catch (error) {
+      sensorQueryErrors.push(
+        "MSP_SENSOR_CONFIG: " + error.message
+      );
+    }
+
+    if (supportsMsp2Sensors) {
+      try {
+        activeSensorConfig =
+          await board.msp.getActiveSensorConfig();
+      } catch (error) {
+        sensorQueryErrors.push(
+          "MSP2_SENSOR_CONFIG_ACTIVE: " + error.message
+        );
+      }
+
+      try {
+        activeGyroSensors =
+          await board.msp.getActiveGyroSensors();
+      } catch (error) {
+        sensorQueryErrors.push(
+          "MSP2_GYRO_SENSOR_ACTIVE: " + error.message
+        );
+      }
+    } else {
+      sensorQueryErrors.push(
+        "MSP2-команды недоступны: API ниже 1.46."
+      );
+    }
+
     const activeSensors = status.activeSensors;
 
     const sensorFlags = status.sensorFlags || {
@@ -216,6 +266,41 @@ export default class BoardManager {
       barometer: Boolean(activeSensors & (1 << 1)),
       gyro: Boolean(activeSensors & (1 << 5))
     };
+
+    board.fc = {
+      api,
+      variant,
+      version,
+
+      boardIdentifier: boardInfo.boardIdentifier,
+      boardVersion: boardInfo.boardVersion,
+
+      sensors: activeSensors,
+      sensorFlags,
+
+      sensorConfig,
+      activeSensorConfig,
+      activeGyroSensors,
+
+      sensorQueryErrors,
+
+      i2cError: status.i2cError,
+
+      sensorCheckStatus: "not_verified",
+
+      identified: Boolean(
+        boardInfo.boardIdentifier &&
+        boardInfo.boardIdentifier.trim()
+      )
+    };
+
+    this.emit("fc-detected", board, {
+      fc: board.fc
+    });
+
+    return board.fc;
+  }
+
 
     board.fc = {
       api,
