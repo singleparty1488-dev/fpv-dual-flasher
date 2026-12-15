@@ -201,15 +201,22 @@ const diagnostic = diagnoseFC(fc, hardwareProfile);
         }
 
         if (reportEl) {
-          reportEl.textContent = hardwareProfile
-            ? "Профиль найден. Физическая проверка датчиков ещё не выполнена."
-            : "Диагностика невозможна: аппаратный профиль отсутствует.";
-        }
+  const diagnosticLines = [
+    ...diagnostic.errors,
+    ...diagnostic.checks.map(check =>
+      check.sensor + ": " + check.message
+    )
+  ];
 
-        if (permissionEl) {
-          permissionEl.textContent =
-            "ПРОШИВКА ЗАБЛОКИРОВАНА: требуется подтверждённая проверка датчиков.";
-        }
+  reportEl.textContent = diagnosticLines.join(" · ");
+}
+
+if (permissionEl) {
+  permissionEl.textContent = diagnostic.canFlash
+    ? "ДОПУСК К ПРОШИВКЕ ПОДТВЕРЖДЁН"
+    : "ПРОШИВКА ЗАБЛОКИРОВАНА: " +
+      diagnostic.errors.join(" ");
+}
 
         log("KIT " + id + ": FC обнаружен.");
 
