@@ -117,12 +117,17 @@ for (let id = 1; id <= 4; id++) {
       try {
         const fc = await boardManager.identifyFC(id);
 
-        updateKitCard(
-          id,
-          "FC обнаружен",
-          "KIT " + id + " · " +
-          fc.variant + " · " + fc.version
-        );
+        
+updateKitCard(
+  id,
+  "FC обнаружен",
+  "KIT " + id +
+  " · FC: " + fc.variant +
+  " · Firmware: " + fc.version +
+  " · Board ID: " + (fc.boardIdentifier || "не определён") +
+  " · HW Rev: " + (fc.boardVersion ?? "неизвестна")
+);
+
 
         log("KIT " + id + ": FC обнаружен.");
       } catch (error) {
