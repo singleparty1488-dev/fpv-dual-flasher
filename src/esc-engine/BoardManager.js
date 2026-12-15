@@ -194,6 +194,14 @@ export default class BoardManager {
     const boardInfo = await board.msp.getBoardInfo();
     const status = await board.msp.getStatus();
 
+  const board = this.requireConnected(id);
+
+    const api = await board.msp.getApiVersion();
+    const variant = await board.msp.getFcVariant();
+    const version = await board.msp.getFcVersion();
+    const boardInfo = await board.msp.getBoardInfo();
+    const status = await board.msp.getStatus();
+
     board.fc = {
       api,
       variant,
