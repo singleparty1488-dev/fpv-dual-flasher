@@ -235,7 +235,7 @@ export default class BoardManager {
     let activeSensorConfig = null;
     let activeGyroSensors = null;
 
-    const sensorQueryErrors = [];
+    
 
     try {
       sensorConfig = await board.msp.getSensorConfig();
