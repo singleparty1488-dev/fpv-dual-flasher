@@ -512,6 +512,9 @@ export default class Msp {
   getStatus() {
     return this.send(MSP.STATUS);
   }
+    getRawImu() {
+    return this.send(MSP.RAW_IMU);
+  }
   getSensorConfig() {
     return this.send(MSP.SENSOR_CONFIG);
   }
