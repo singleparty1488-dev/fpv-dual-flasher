@@ -221,7 +221,15 @@ export default class BoardManager {
     }
 
     const activeSensors = status.activeSensors;
+    let rawImu = null;
 
+    try {
+      rawImu = await board.msp.getRawImu();
+    } catch (error) {
+      sensorQueryErrors.push(
+        "MSP_RAW_IMU: " + error.message
+      );
+    }
     let sensorConfig = null;
     let activeSensorConfig = null;
     let activeGyroSensors = null;
