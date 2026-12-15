@@ -73,7 +73,15 @@ boardManager.subscribe(event => {
     updateKitCard(id, "Ошибка подключения", event.message || "Проверь USB.");
   }
 });
+  if (event.type === "fc-detected") {
+    const fc = event.fc;
 
+    updateKitCard(
+      id,
+      "FC обнаружен",
+      "Плата: " + (fc.boardIdentifier || "не определена")
+    );
+  }
 /* FOUR KIT BUTTONS */
 
 for (let id = 1; id <= 4; id++) {
