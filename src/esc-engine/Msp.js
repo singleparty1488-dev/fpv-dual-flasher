@@ -344,7 +344,16 @@ export default class Msp {
         return {
           buildInfo: String.fromCharCode(...payload)
         };
+case MSP.SENSOR_CONFIG:
+  if (length < 5) return null;
 
+  return {
+    accelerometerHardware: data.getUint8(0),
+    barometerHardware: data.getUint8(1),
+    magnetometerHardware: data.getUint8(2),
+    rangefinderHardware: data.getUint8(3),
+    opticalflowHardware: data.getUint8(4)
+  };
       case MSP.STATUS: {
   if (length < 11) return null;
 
