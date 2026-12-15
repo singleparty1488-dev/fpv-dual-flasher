@@ -20,7 +20,51 @@ let escTransport = null;
 let msp = null;
 let fourWay = null;
 let escScan = null;
+/* FOUR KIT MANAGER */
 
+const boardManager = new BoardManager({
+  maxBoards: 4
+});
+
+function updateKitCard(id, status, details = "") {
+  const dot = $("kitDot" + id);
+  const label = $("kitStatus" + id);
+  const info = $("kitInfo" + id);
+  const detect = $("kitDetect" + id);
+  const disconnect = $("kitDisconnect" + id);
+
+  if (label) label.textContent = status;
+  if (info && details) info.textContent = details;
+
+  if (dot) {
+    dot.className = "dot " +
+      (status.includes("ошибка") ? "bad" :
+       status.includes("подключ") ? "good" : "warn");
+  }
+
+  if (detect) detect.disabled = !status.includes("подключ");
+  if (disconnect) disconnect.disabled = !status.includes("подключ");
+}
+
+boardManager.subscribe(event => {
+  const id = event.boardId;
+
+  if (event.type === "connecting") {
+    updateKitCard(id, "Подключение...");
+  }
+
+  if (event.type === "connected") {
+    updateKitCard(id, "FC подключён", "USB-порт назначен KIT " + id);
+  }
+
+  if (event.type === "disconnected") {
+    updateKitCard(id, "Ожидание подключения", "USB-порт не назначен.");
+  }
+
+  if (event.type === "error") {
+    updateKitCard(id, "Ошибка подключения", event.message || "Проверь USB.");
+  }
+});
 const firmwareFiles = { fc: null, esc: null };
 
 function log(text) {
