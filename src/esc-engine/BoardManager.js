@@ -302,34 +302,7 @@ export default class BoardManager {
   }
 
 
-    board.fc = {
-      api,
-      variant,
-      version,
-
-      boardIdentifier: boardInfo.boardIdentifier,
-      boardVersion: boardInfo.boardVersion,
-
-      sensors: activeSensors,
-      sensorFlags,
-
-      i2cError: status.i2cError,
-
-      // Флаги MSP не доказывают физическую исправность датчиков.
-      sensorCheckStatus: "not_verified",
-
-      identified: Boolean(
-        boardInfo.boardIdentifier &&
-        boardInfo.boardIdentifier.trim()
-      )
-    };
-
-    this.emit("fc-detected", board, {
-      fc: board.fc
-    });
-
-    return board.fc;
-  }
+   
 
   async detectESC(id) {
     const board = this.requireConnected(id);
