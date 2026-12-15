@@ -17,44 +17,64 @@
 
 <main class="container">
 
-  <section>
-    <h2>КОМПЛЕКТЫ ОБОРУДОВАНИЯ</h2>
-    <p class="sub">Рабочая панель четырёх независимых FPV-комплектов</p>
 
-    <div class="grid">
-      <button class="card" data-info="KIT 01 — первый комплект FC + ESC. Слот подготовлен для подключения.">
-        <span class="status"><span class="dot warn"></span>KIT 01</span>
-        <h3>FLIGHT UNIT 01</h3>
-        <p>FC <span class="muted">/</span> ESC</p>
-        <span class="small muted">Ожидание подключения</span>
-      </button>
+<section>
+  <h2>КОМПЛЕКТЫ ОБОРУДОВАНИЯ</h2>
+  <p class="sub">До четырёх независимых FPV-комплектов · FC + ESC</p>
 
-      <button class="card" data-info="KIT 02 — второй комплект FC + ESC. Слот подготовлен для подключения.">
-        <span class="status"><span class="dot warn"></span>KIT 02</span>
-        <h3>FLIGHT UNIT 02</h3>
-        <p>FC <span class="muted">/</span> ESC</p>
-        <span class="small muted">Ожидание подключения</span>
-      </button>
+  <div class="grid">
 
-      <button class="card" data-info="KIT 03 — третий комплект FC + ESC. Слот подготовлен для подключения.">
-        <span class="status"><span class="dot warn"></span>KIT 03</span>
-        <h3>FLIGHT UNIT 03</h3>
-        <p>FC <span class="muted">/</span> ESC</p>
-        <span class="small muted">Ожидание подключения</span>
-      </button>
-
-      <button class="card" data-info="KIT 04 — четвёртый комплект FC + ESC. Слот подготовлен для подключения.">
-        <span class="status"><span class="dot warn"></span>KIT 04</span>
-        <h3>FLIGHT UNIT 04</h3>
-        <p>FC <span class="muted">/</span> ESC</p>
-        <span class="small muted">Ожидание подключения</span>
-      </button>
+    <div class="card" data-info="KIT 01 — первый независимый комплект FC + ESC.">
+      <span class="status"><span id="kitDot1" class="dot warn"></span>KIT 01</span>
+      <h3>FLIGHT UNIT 01</h3>
+      <p>FC <span class="muted">/</span> ESC</p>
+      <p id="kitStatus1" class="small muted">Ожидание подключения</p>
+      <button class="btn primary" id="kitChoose1">＋ Подключить FC</button>
+      <button class="btn green" id="kitDetect1" disabled>Проверить комплект</button>
+      <button class="btn" id="kitDisconnect1" disabled>Отключить</button>
+      <div id="kitInfo1" class="small muted">USB-порт не назначен.</div>
     </div>
 
-    <div class="panel" id="cardInfo">
-      Выбери комплект, чтобы увидеть его описание.
+    <div class="card" data-info="KIT 02 — второй независимый комплект FC + ESC.">
+      <span class="status"><span id="kitDot2" class="dot warn"></span>KIT 02</span>
+      <h3>FLIGHT UNIT 02</h3>
+      <p>FC <span class="muted">/</span> ESC</p>
+      <p id="kitStatus2" class="small muted">Ожидание подключения</p>
+      <button class="btn primary" id="kitChoose2">＋ Подключить FC</button>
+      <button class="btn green" id="kitDetect2" disabled>Проверить комплект</button>
+      <button class="btn" id="kitDisconnect2" disabled>Отключить</button>
+      <div id="kitInfo2" class="small muted">USB-порт не назначен.</div>
     </div>
-  </section>
+
+    <div class="card" data-info="KIT 03 — третий независимый комплект FC + ESC.">
+      <span class="status"><span id="kitDot3" class="dot warn"></span>KIT 03</span>
+      <h3>FLIGHT UNIT 03</h3>
+      <p>FC <span class="muted">/</span> ESC</p>
+      <p id="kitStatus3" class="small muted">Ожидание подключения</p>
+      <button class="btn primary" id="kitChoose3">＋ Подключить FC</button>
+      <button class="btn green" id="kitDetect3" disabled>Проверить комплект</button>
+      <button class="btn" id="kitDisconnect3" disabled>Отключить</button>
+      <div id="kitInfo3" class="small muted">USB-порт не назначен.</div>
+    </div>
+
+    <div class="card" data-info="KIT 04 — четвёртый независимый комплект FC + ESC.">
+      <span class="status"><span id="kitDot4" class="dot warn"></span>KIT 04</span>
+      <h3>FLIGHT UNIT 04</h3>
+      <p>FC <span class="muted">/</span> ESC</p>
+      <p id="kitStatus4" class="small muted">Ожидание подключения</p>
+      <button class="btn primary" id="kitChoose4">＋ Подключить FC</button>
+      <button class="btn green" id="kitDetect4" disabled>Проверить комплект</button>
+      <button class="btn" id="kitDisconnect4" disabled>Отключить</button>
+      <div id="kitInfo4" class="small muted">USB-порт не назначен.</div>
+    </div>
+
+  </div>
+
+  <div class="panel" id="cardInfo">
+    Выбери комплект для просмотра информации.
+  </div>
+</section>
+
 
   <section>
     <h2>СИСТЕМА И ПОДКЛЮЧЕНИЕ</h2>
