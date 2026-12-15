@@ -1,12 +1,16 @@
+
 "use strict";
 
 /*
  * Verified FC hardware profiles.
  *
- * Добавляем сюда только модели с подтверждёнными
- * Board ID, аппаратной ревизией и комплектацией.
+ * Профиль допускается только при точном совпадении:
+ * 1. Board ID
+ * 2. Аппаратной ревизии
  *
- * Неизвестные платы не получают профиль автоматически.
+ * Неизвестные модели и ревизии блокируют прошивку.
+ * MSP-флаги не считаются доказательством
+ * физической исправности датчиков.
  */
 
 const FC_HARDWARE_PROFILES = [];
@@ -17,34 +21,49 @@ export function normalizeBoardIdentifier(value) {
     .toUpperCase();
 }
 
-export function getFcHardwareProfile(boardIdentifier, boardVersion) {
-  const identifier = normalizeBoardIdentifier(boardIdentifier);
-
-  if (!identifier) {
+function normalizeBoardVersion(value) {
+  if (
+    value === null ||
+    value === undefined ||
+    String(value).trim() === ""
+  ) {
     return null;
   }
 
+  const version = Number(value);
+
+  return Number.isFinite(version) ? version : null;
+}
+
+export function getFcHardwareProfile(
+  boardIdentifier,
+  boardVersion
+) {
+  const identifier =
+    normalizeBoardIdentifier(boardIdentifier);
+
   const revision =
-    boardVersion === null || boardVersion === undefined
-      ? null
-      : Number(boardVersion);
+    normalizeBoardVersion(boardVersion);
+
+  if (!identifier || revision === null) {
+    return null;
+  }
 
   return FC_HARDWARE_PROFILES.find(profile => {
-    if (
-      normalizeBoardIdentifier(profile.boardIdentifier) !== identifier
-    ) {
-      return false;
-    }
-
-    if (profile.boardVersion === null) {
-      return true;
-    }
-
-    return revision !== null &&
-      profile.boardVersion === revision;
+    return (
+      normalizeBoardIdentifier(profile.boardIdentifier) ===
+        identifier &&
+      normalizeBoardVersion(profile.boardVersion) ===
+        revision
+    );
   }) || null;
 }
 
 export function listFcHardwareProfiles() {
-  return [...FC_HARDWARE_PROFILES];
+  return FC_HARDWARE_PROFILES.map(profile => ({
+    ...profile,
+    expectedSensors: Array.isArray(profile.expectedSensors)
+      ? [...profile.expectedSensors]
+      : []
+  }));
 }
