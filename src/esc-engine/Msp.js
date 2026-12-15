@@ -338,16 +338,26 @@ export default class Msp {
           buildInfo: String.fromCharCode(...payload)
         };
 
-      case MSP.STATUS:
-        if (length < 11) return null;
+      case MSP.STATUS: {
+  if (length < 11) return null;
 
-        return {
-          cycleTime: data.getUint16(0, true),
-          i2cError: data.getUint16(2, true),
-          activeSensors: data.getUint16(4, true),
-          mode: data.getUint32(6, true),
-          currentProfile: data.getUint8(10)
-        };
+  const activeSensors = data.getUint16(4, true);
+
+  return {
+    cycleTime: data.getUint16(0, true),
+    i2cError: data.getUint16(2, true),
+    activeSensors,
+
+    sensorFlags: {
+      accelerometer: Boolean(activeSensors & (1 << 0)),
+      barometer: Boolean(activeSensors & (1 << 1)),
+      gyro: Boolean(activeSensors & (1 << 5))
+    },
+
+    mode: data.getUint32(6, true),
+    currentProfile: data.getUint8(10)
+  };
+}
 
       case MSP.MOTOR: {
         const motors = [];
