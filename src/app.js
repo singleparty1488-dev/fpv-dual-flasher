@@ -131,47 +131,6 @@ updateKitCard(
 );
 
 // Индивидуальная аппаратная панель KIT
-const boardId = fc.boardIdentifier || "не определён";
-const revision = fc.boardVersion ?? "неизвестна";
-
-const modelEl = $("fcBoardModel" + id);
-const boardEl = $("fcBoardIdentifier" + id);
-const revisionEl = $("fcBoardRevision" + id);
-const profileEl = $("fcProfileStatus" + id);
-const sensorsEl = $("fcExpectedSensors" + id);
-const reportEl = $("fcHardwareReport" + id);
-const permissionEl = $("fcFlashPermission" + id);
-
-if (modelEl) {
-  modelEl.textContent = "Модель не подтверждена";
-}
-
-if (boardEl) {
-  boardEl.textContent = boardId;
-}
-
-if (revisionEl) {
-  revisionEl.textContent = revision;
-}
-
-if (profileEl) {
-  profileEl.textContent = "Профиль не загружен";
-}
-
-if (sensorsEl) {
-  sensorsEl.textContent =
-    "Ожидается проверенный профиль этой модели FC.";
-}
-
-if (reportEl) {
-  reportEl.textContent =
-    "Диагностика не выполнена. Требуется аппаратный профиль.";
-}
-
-if (permissionEl) {
-  permissionEl.textContent =
-    "ПРОШИВКА ЗАБЛОКИРОВАНА: модель и датчики не подтверждены.";
-}
 
 
         log("KIT " + id + ": FC обнаружен.");
