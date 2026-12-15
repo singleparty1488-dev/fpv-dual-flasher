@@ -33,6 +33,28 @@ function updateKitCard(id, status, details = "") {
   const detect = $("kitDetect" + id);
   const disconnect = $("kitDisconnect" + id);
 
+  const connected =
+    status.includes("подключ") ||
+    status.includes("обнаружен");
+
+  if (label) label.textContent = status;
+  if (info && details) info.textContent = details;
+
+  if (dot) {
+    dot.className = "dot " +
+      (status.includes("ошибка") ? "bad" :
+       connected ? "good" : "warn");
+  }
+
+  if (detect) detect.disabled = !connected;
+  if (disconnect) disconnect.disabled = !connected;
+}
+  const dot = $("kitDot" + id);
+  const label = $("kitStatus" + id);
+  const info = $("kitInfo" + id);
+  const detect = $("kitDetect" + id);
+  const disconnect = $("kitDisconnect" + id);
+
   if (label) label.textContent = status;
   if (info && details) info.textContent = details;
 
