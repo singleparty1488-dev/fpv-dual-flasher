@@ -65,6 +65,81 @@ boardManager.subscribe(event => {
     updateKitCard(id, "Ошибка подключения", event.message || "Проверь USB.");
   }
 });
+/* FOUR KIT BUTTONS */
+
+for (let id = 1; id <= 4; id++) {
+  const choose = $("kitChoose" + id);
+  const detect = $("kitDetect" + id);
+  const disconnect = $("kitDisconnect" + id);
+
+  if (choose) {
+    choose.addEventListener("click", async () => {
+      if (!navigator.serial || !window.isSecureContext) {
+        updateKitCard(id, "Ошибка подключения",
+          "Нужен Chrome или Edge и HTTPS.");
+        return;
+      }
+
+      choose.disabled = true;
+
+      try {
+        const port = await navigator.serial.requestPort();
+
+        await boardManager.connect(id, port, 115200);
+
+        updateKitCard(
+          id,
+          "FC подключён",
+          "KIT " + id + " · USB-соединение активно."
+        );
+
+        log("KIT " + id + ": USB-подключение установлено.");
+      } catch (error) {
+        updateKitCard(id, "Ошибка подключения", error.message);
+        log("KIT " + id + ": " + error.message);
+      } finally {
+        choose.disabled = false;
+      }
+    });
+  }
+
+  if (detect) {
+    detect.addEventListener("click", async () => {
+      detect.disabled = true;
+
+      try {
+        const fc = await boardManager.identifyFC(id);
+
+        updateKitCard(
+          id,
+          "FC обнаружен",
+          "KIT " + id + " · " +
+          fc.variant + " · " + fc.version
+        );
+
+        log("KIT " + id + ": FC обнаружен.");
+      } catch (error) {
+        updateKitCard(id, "Ошибка проверки", error.message);
+        log("KIT " + id + ": " + error.message);
+      } finally {
+        detect.disabled = false;
+      }
+    });
+  }
+
+  if (disconnect) {
+    disconnect.addEventListener("click", async () => {
+      disconnect.disabled = true;
+
+      try {
+        await boardManager.disconnect(id);
+        log("KIT " + id + ": отключён.");
+      } catch (error) {
+        updateKitCard(id, "Ошибка отключения", error.message);
+      }
+    });
+  }
+}
 const firmwareFiles = { fc: null, esc: null };
 
 function log(text) {
