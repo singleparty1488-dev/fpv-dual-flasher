@@ -380,20 +380,27 @@ export default class Msp {
     currentProfile: data.getUint8(10)
   };
 }
-            case MSP.MSP2_SENSOR_CONFIG_ACTIVE:
+            
+      case MSP.MSP2_SENSOR_CONFIG_ACTIVE:
         if (length < 7) return null;
+
+        const sensorValue = index => {
+          const value = data.getUint8(index);
+          return value === 0xFF ? null : value;
+        };
 
         return {
           detectedSensors: {
-            gyro: data.getUint8(0),
-            accelerometer: data.getUint8(1),
-            barometer: data.getUint8(2),
-            magnetometer: data.getUint8(3),
-            rangefinder: data.getUint8(4),
-            opticalflow: data.getUint8(5),
-            pitot: data.getUint8(6)
+            gyro: sensorValue(0),
+            accelerometer: sensorValue(1),
+            barometer: sensorValue(2),
+            magnetometer: sensorValue(3),
+            rangefinder: sensorValue(4),
+            opticalflow: sensorValue(5),
+            pitot: sensorValue(6)
           }
         };
+
 
       case MSP.MSP2_GYRO_SENSOR_ACTIVE: {
         if (length < 1) return null;
