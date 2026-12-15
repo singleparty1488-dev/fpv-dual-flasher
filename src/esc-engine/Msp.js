@@ -374,7 +374,35 @@ case MSP.SENSOR_CONFIG:
     currentProfile: data.getUint8(10)
   };
 }
+      case MSP.MSP2_SENSOR_CONFIG_ACTIVE:
+        if (length < 6) return null;
 
+        return {
+          detectedSensors: {
+            gyro: data.getUint8(0),
+            accelerometer: data.getUint8(1),
+            barometer: data.getUint8(2),
+            magnetometer: data.getUint8(3),
+            rangefinder: data.getUint8(4),
+            opticalflow: data.getUint8(5),
+            pitot: length >= 7 ? data.getUint8(6) : 255
+          }
+        };
+
+      case MSP.MSP2_GYRO_SENSOR_ACTIVE: {
+        if (length < 1) return null;
+
+        const gyroCount = data.getUint8(0);
+
+        if (length < gyroCount + 1) return null;
+
+        return {
+          gyroCount,
+          gyros: Array.from(
+            payload.slice(1, gyroCount + 1)
+          )
+        };
+      }
       case MSP.MOTOR: {
         const motors = [];
 
