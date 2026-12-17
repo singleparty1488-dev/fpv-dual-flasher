@@ -2,18 +2,36 @@
 "use strict";
 
 /*
- * Verified FC hardware profiles.
+ * Общая политика аппаратной диагностики FPV Dual Flasher.
+ * Один профиль требований используется KIT 1–4.
  *
- * Профиль допускается только при точном совпадении:
- * 1. Board ID
- * 2. Аппаратной ревизии
- *
- * Неизвестные модели и ревизии блокируют прошивку.
- * MSP-флаги не считаются доказательством
- * физической исправности датчиков.
+ * Точные Board ID и ревизии будут добавлены
+ * после получения данных реального FC.
  */
 
-const FC_HARDWARE_PROFILES = [];
+const COMMON_FC_PROFILE = {
+  profileId: "FPV_COMMON_FC",
+
+  name: "Общий профиль FPV",
+
+  expectedSensors: [
+    "gyro",
+    "accelerometer",
+    "barometer"
+  ],
+
+  requiredSensors: [
+    "gyro",
+    "accelerometer",
+    "barometer"
+  ],
+
+  requireBoardRevision: true,
+  requireSensorVerification: true,
+
+  allowUnknownBoard: false,
+  allowMissingSensors: false
+};
 
 export function normalizeBoardIdentifier(value) {
   return String(value || "")
@@ -35,6 +53,10 @@ function normalizeBoardVersion(value) {
   return Number.isFinite(version) ? version : null;
 }
 
+/*
+ * Пока точные идентификаторы плат не подтверждены,
+ * функция намеренно не разрешает подбор профиля.
+ */
 export function getFcHardwareProfile(
   boardIdentifier,
   boardVersion
@@ -49,21 +71,23 @@ export function getFcHardwareProfile(
     return null;
   }
 
-  return FC_HARDWARE_PROFILES.find(profile => {
-    return (
-      normalizeBoardIdentifier(profile.boardIdentifier) ===
-        identifier &&
-      normalizeBoardVersion(profile.boardVersion) ===
-        revision
-    );
-  }) || null;
+  return null;
+}
+
+export function getCommonFcRequirements() {
+  return {
+    ...COMMON_FC_PROFILE,
+    expectedSensors: [
+      ...COMMON_FC_PROFILE.expectedSensors
+    ],
+    requiredSensors: [
+      ...COMMON_FC_PROFILE.requiredSensors
+    ]
+  };
 }
 
 export function listFcHardwareProfiles() {
-  return FC_HARDWARE_PROFILES.map(profile => ({
-    ...profile,
-    expectedSensors: Array.isArray(profile.expectedSensors)
-      ? [...profile.expectedSensors]
-      : []
-  }));
+  return [
+    getCommonFcRequirements()
+  ];
 }
