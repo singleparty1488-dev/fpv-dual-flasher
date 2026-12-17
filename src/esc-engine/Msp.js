@@ -73,7 +73,12 @@ export default class Msp {
   encodeV1(command, data = []) {
     const payload = Array.from(data);
 
-    if (payload.length > 255 || command < 0 || command > 254) {
+    if (
+      payload.length > 255 ||
+      !Number.isInteger(command) ||
+      command < 0 ||
+      command > 254
+    ) {
       throw new Error("Некорректная команда MSP V1.");
     }
 
@@ -116,7 +121,12 @@ export default class Msp {
   encodeV2(command, data = []) {
     const payload = Array.from(data);
 
-    if (payload.length > 65535 || command < 0 || command > 65535) {
+    if (
+      payload.length > 65535 ||
+      !Number.isInteger(command) ||
+      command < 0 ||
+      command > 65535
+    ) {
       throw new Error("Некорректная команда MSP V2.");
     }
 
@@ -202,7 +212,11 @@ export default class Msp {
 
         if (direction === 33) {
           this.unsupported = true;
-          reject(new Error("Полётник не поддерживает MSP-команду " + command));
+          reject(
+            new Error(
+              "Полётник не поддерживает MSP-команду " + command
+            )
+          );
           return;
         }
 
@@ -210,7 +224,11 @@ export default class Msp {
           continue;
         }
 
-        const payload = bytes.slice(i + 5, i + total - 1);
+        const payload = bytes.slice(
+          i + 5,
+          i + total - 1
+        );
+
         const result = this.processData(command, payload);
 
         if (result === null) {
@@ -220,6 +238,7 @@ export default class Msp {
 
         this.unsupported = false;
         this.lastReceivedTimestamp = Date.now();
+
         resolve(result);
         return;
       }
@@ -252,6 +271,7 @@ export default class Msp {
         }
 
         const direction = frame[2];
+
         const command =
           frame[4] |
           (frame[5] << 8);
@@ -263,7 +283,13 @@ export default class Msp {
 
         if (direction === 33) {
           this.unsupported = true;
-          reject(new Error("Полётник не поддерживает MSP V2-команду " + command));
+
+          reject(
+            new Error(
+              "Полётник не поддерживает MSP V2-команду " + command
+            )
+          );
+
           return;
         }
 
@@ -272,6 +298,7 @@ export default class Msp {
         }
 
         const payload = frame.slice(8, total - 1);
+
         const result = this.processData(command, payload);
 
         if (result === null) {
@@ -281,6 +308,7 @@ export default class Msp {
 
         this.unsupported = false;
         this.lastReceivedTimestamp = Date.now();
+
         resolve(result);
         return;
       }
@@ -304,7 +332,7 @@ export default class Msp {
     );
 
     switch (command) {
-      case MSP.API_VERSION:
+      case MSP.API_VERSION: {
         if (length < 3) return null;
 
         this.version =
@@ -314,36 +342,46 @@ export default class Msp {
           mspProtocolVersion: data.getUint8(0),
           apiVersion: this.version
         };
+      }
 
-      case MSP.FC_VARIANT:
+      case MSP.FC_VARIANT: {
         if (length < 4) return null;
 
         return {
           flightControllerIdentifier:
             String.fromCharCode(...payload.slice(0, 4))
         };
+      }
 
-      case MSP.FC_VERSION:
+      case MSP.FC_VERSION: {
         if (length < 3) return null;
 
         return {
           flightControllerVersion:
             `${data.getUint8(0)}.${data.getUint8(1)}.${data.getUint8(2)}`
         };
+      }
 
-      case MSP.BOARD_INFO:
+      case MSP.BOARD_INFO: {
         if (length < 4) return null;
 
         return {
           boardIdentifier:
             String.fromCharCode(...payload.slice(0, 4)),
-          boardVersion: length >= 6 ? data.getUint16(4, true) : null
+          boardVersion:
+            length >= 6
+              ? data.getUint16(4, true)
+              : null
+        };
+      }
 
-      case MSP.BUILD_INFO:
+      case MSP.BUILD_INFO: {
         return {
           buildInfo: String.fromCharCode(...payload)
         };
-                  case MSP.RAW_IMU: {
+      }
+
+      case MSP.RAW_IMU: {
         if (length < 18) return null;
 
         const readVector = offset => [
@@ -359,43 +397,48 @@ export default class Msp {
           received: true
         };
       }
-      case MSP.SENSOR_CONFIG:
+
+      case MSP.SENSOR_CONFIG: {
         if (length < 3) return null;
 
         return {
           accelerometerHardware: data.getUint8(0),
           barometerHardware: data.getUint8(1),
           magnetometerHardware: data.getUint8(2),
+
           rangefinderHardware:
             length >= 4 ? data.getUint8(3) : null,
+
           opticalflowHardware:
             length >= 5 ? data.getUint8(4) : null,
+
           pitotHardware:
             length >= 6 ? data.getUint8(5) : null
         };
+      }
 
       case MSP.STATUS: {
-  if (length < 11) return null;
+        if (length < 11) return null;
 
-  const activeSensors = data.getUint16(4, true);
+        const activeSensors = data.getUint16(4, true);
 
-  return {
-    cycleTime: data.getUint16(0, true),
-    i2cError: data.getUint16(2, true),
-    activeSensors,
+        return {
+          cycleTime: data.getUint16(0, true),
+          i2cError: data.getUint16(2, true),
+          activeSensors,
 
-    sensorFlags: {
-      accelerometer: Boolean(activeSensors & (1 << 0)),
-      barometer: Boolean(activeSensors & (1 << 1)),
-      gyro: Boolean(activeSensors & (1 << 5))
-    },
+          sensorFlags: {
+            gyro: Boolean(activeSensors & (1 << 0)),
+            accelerometer: Boolean(activeSensors & (1 << 1)),
+            barometer: Boolean(activeSensors & (1 << 2))
+          },
 
-    mode: data.getUint32(6, true),
-    currentProfile: data.getUint8(10)
-  };
-}
-            
-      case MSP.MSP2_SENSOR_CONFIG_ACTIVE:
+          mode: data.getUint32(6, true),
+          currentProfile: data.getUint8(10)
+        };
+      }
+
+      case MSP.MSP2_SENSOR_CONFIG_ACTIVE: {
         if (length < 7) return null;
 
         const sensorValue = index => {
@@ -414,7 +457,7 @@ export default class Msp {
             pitot: sensorValue(6)
           }
         };
-
+      }
 
       case MSP.MSP2_GYRO_SENSOR_ACTIVE: {
         if (length < 1) return null;
@@ -430,10 +473,13 @@ export default class Msp {
           )
         };
       }
+
       case MSP.MOTOR: {
+        if (length % 2 !== 0) return null;
+
         const motors = [];
 
-        for (let i = 0; i + 1 < length; i += 2) {
+        for (let i = 0; i < length; i += 2) {
           motors.push(data.getUint16(i, true));
         }
 
@@ -455,7 +501,7 @@ export default class Msp {
         return result;
       }
 
-      case MSP.BATTERY_STATE:
+      case MSP.BATTERY_STATE: {
         if (length < 8) return null;
 
         return {
@@ -465,8 +511,9 @@ export default class Msp {
           drawn: data.getUint16(4, true),
           amps: data.getUint16(6, true) / 100
         };
+      }
 
-      case MSP.UID:
+      case MSP.UID: {
         if (length < 12) return null;
 
         return {
@@ -476,11 +523,15 @@ export default class Msp {
             data.getUint32(8, true)
           ]
         };
+      }
 
-      case MSP.SET_PASSTHROUGH:
+      case MSP.SET_PASSTHROUGH: {
         return {
-          connectedESCs: length ? data.getUint8(0) : 0
+          connectedESCs: length
+            ? data.getUint8(0)
+            : 0
         };
+      }
 
       default:
         return null;
@@ -510,9 +561,11 @@ export default class Msp {
   getStatus() {
     return this.send(MSP.STATUS);
   }
-    getRawImu() {
+
+  getRawImu() {
     return this.send(MSP.RAW_IMU);
   }
+
   getSensorConfig() {
     return this.send(MSP.SENSOR_CONFIG);
   }
@@ -524,6 +577,7 @@ export default class Msp {
   getActiveGyroSensors() {
     return this.send(MSP.MSP2_GYRO_SENSOR_ACTIVE);
   }
+
   getUid() {
     return this.send(MSP.UID);
   }
@@ -549,11 +603,19 @@ export default class Msp {
   }
 
   spinMotor(motor, speed) {
-    if (!Number.isInteger(motor) || motor < 1 || motor > 8) {
+    if (
+      !Number.isInteger(motor) ||
+      motor < 1 ||
+      motor > 8
+    ) {
       throw new Error("Некорректный номер мотора.");
     }
 
-    if (!Number.isInteger(speed) || speed < 0 || speed > 65535) {
+    if (
+      !Number.isInteger(speed) ||
+      speed < 0 ||
+      speed > 65535
+    ) {
       throw new Error("Некорректная скорость мотора.");
     }
 
@@ -562,13 +624,18 @@ export default class Msp {
     const offset = (motor - 1) * 2;
 
     this.speedBufView[offset] = speed & 0xFF;
-    this.speedBufView[offset + 1] = (speed >> 8) & 0xFF;
+    this.speedBufView[offset + 1] =
+      (speed >> 8) & 0xFF;
 
     return this.setMotor(this.speedBufView);
   }
 
   spinAllMotors(speed) {
-    if (!Number.isInteger(speed) || speed < 0 || speed > 65535) {
+    if (
+      !Number.isInteger(speed) ||
+      speed < 0 ||
+      speed > 65535
+    ) {
       throw new Error("Некорректная скорость мотора.");
     }
 
@@ -576,7 +643,8 @@ export default class Msp {
 
     for (let i = 0; i < 16; i += 2) {
       this.speedBufView[i] = speed & 0xFF;
-      this.speedBufView[i + 1] = (speed >> 8) & 0xFF;
+      this.speedBufView[i + 1] =
+        (speed >> 8) & 0xFF;
     }
 
     return this.setMotor(this.speedBufView);
@@ -586,7 +654,9 @@ export default class Msp {
     if (!this.motorsSpinning) return;
 
     const features = await this.getFeatures();
-    const stopSpeed = features && features["3D"] ? 1500 : 0;
+
+    const stopSpeed =
+      features && features["3D"] ? 1500 : 0;
 
     const result = await this.spinAllMotors(stopSpeed);
 
