@@ -418,25 +418,25 @@ export default class Msp {
       }
 
       case MSP.STATUS: {
-        if (length < 11) return null;
+  if (length < 11) return null;
 
-        const activeSensors = data.getUint16(4, true);
+  const activeSensors = data.getUint16(4, true);
 
-        return {
-          cycleTime: data.getUint16(0, true),
-          i2cError: data.getUint16(2, true),
-          activeSensors,
+  return {
+    cycleTime: data.getUint16(0, true),
+    i2cError: data.getUint16(2, true),
+    activeSensors,
 
-          sensorFlags: {
-            gyro: Boolean(activeSensors & (1 << 0)),
-            accelerometer: Boolean(activeSensors & (1 << 1)),
-            barometer: Boolean(activeSensors & (1 << 2))
-          },
+    sensorFlags: {
+      accelerometer: Boolean(activeSensors & (1 << 0)),
+      barometer: Boolean(activeSensors & (1 << 1)),
+      gyro: Boolean(activeSensors & (1 << 5))
+    },
 
-          mode: data.getUint32(6, true),
-          currentProfile: data.getUint8(10)
-        };
-      }
+    mode: data.getUint32(6, true),
+    currentProfile: data.getUint8(10)
+  };
+}
 
       case MSP.MSP2_SENSOR_CONFIG_ACTIVE: {
         if (length < 7) return null;
