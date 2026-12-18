@@ -1,7 +1,7 @@
 
 import SerialTransport from "./SerialTransport.js";
 import Msp from "./Msp.js";
-import FourWay from "./FourWay.js";
+import FourWay, { decodeDeviceInfo } from "./FourWay.js";
 import { buildFcHardwareIdentity } from "./FcHardwareProfiles.js";
 
 const MAX_BOARDS = 4;
@@ -371,39 +371,34 @@ export default class BoardManager {
       board.esc.failed = scan.failed;
 
       board.esc.escs = scan.escs.map(item => {
-        const info = item.deviceInfo
-          ? board.fourWay.constructor.decodeDeviceInfo
-          : null;
+  let decodedInfo = null;
 
-        return {
-          index: item.index,
-          motor: item.motor,
-          detected: item.detected,
-          deviceInfo: item.deviceInfo,
-          error: item.error,
-          identity: null
-        };
-      });
-
-      board.esc.scanCompleted = true;
-
-      this.emit("esc-scan-completed", board, {
-        esc: board.esc
-      });
-
-      return board.esc;
-    } catch (error) {
-      board.esc.scanning = false;
-      board.esc.error = error.message;
-
-      this.emit("esc-scan-error", board, {
-        message: error.message,
-        esc: board.esc
-      });
-
-      throw error;
+  if (item.detected && Array.isArray(item.deviceInfo)) {
+    try {
+      decodedInfo = decodeDeviceInfo(item.deviceInfo);
+    } catch (_) {
+      decodedInfo = null;
     }
   }
+
+  return {
+    index: item.index,
+    motor: item.motor,
+    detected: item.detected,
+    deviceInfo: item.deviceInfo,
+    decodedInfo,
+    identity: decodedInfo
+      ? {
+          deviceId: decodedInfo.deviceId,
+          mcuFamily: decodedInfo.mcuFamily,
+          controllerFamily: decodedInfo.controllerFamily,
+          interfaceMode: decodedInfo.interfaceMode,
+          interfaceModeName: decodedInfo.interfaceModeName
+        }
+      : null,
+    error: item.error
+  };
+});
 
   requireConnected(id) {
     const board = this.getBoard(id);
