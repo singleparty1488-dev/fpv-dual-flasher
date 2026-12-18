@@ -6,6 +6,7 @@ import { buildFcHardwareIdentity } from "./FcHardwareProfiles.js";
 
 const MAX_BOARDS = 4;
 const DEFAULT_BAUD_RATE = 115200;
+const MAX_ESC_CHANNELS = 8;
 
 export default class BoardManager {
   constructor(options = {}) {
@@ -281,14 +282,11 @@ export default class BoardManager {
 
     const hardwareIdentity = buildFcHardwareIdentity({
       ...boardInfo,
-
       boardIdentifier: boardInfo.boardIdentifier || "",
       boardVersion: boardInfo.boardVersion ?? null,
-
       apiVersion,
       variant,
       version,
-
       mcu: boardInfo.mcu || boardInfo.mcuType,
       model: boardInfo.model || boardInfo.boardName
     });
@@ -299,29 +297,21 @@ export default class BoardManager {
       api,
       variant,
       version,
-
       boardIdentifier: boardInfo.boardIdentifier || "",
       boardVersion: boardInfo.boardVersion ?? null,
-
       identity: hardwareIdentity,
-
       manufacturer: hardwareIdentity.manufacturer,
       mcuFamily: hardwareIdentity.mcuFamily,
       model: hardwareIdentity.model,
-
       sensors: activeSensors,
       sensorFlags,
-
       rawImu,
       sensorConfig,
       activeSensorConfig,
       activeGyroSensors,
       sensorQueryErrors,
-
       i2cError: status.i2cError,
-
       sensorCheckStatus: "not_verified",
-
       identified: Boolean(
         boardInfo.boardIdentifier &&
         boardInfo.boardIdentifier.trim()
@@ -343,21 +333,76 @@ export default class BoardManager {
   async detectESC(id) {
     const board = this.requireConnected(id);
 
-    await board.msp.set4WayIf();
-
-    const result =
-      await board.fourWay.initializeInterface();
-
     board.esc = {
-      interfaceReady: true,
-      interface: result
+      interfaceReady: false,
+      scanning: true,
+      total: MAX_ESC_CHANNELS,
+      detected: 0,
+      failed: 0,
+      escs: [],
+      interface: null,
+      error: null
     };
 
-    this.emit("esc-interface-ready", board, {
+    this.emit("esc-scan-started", board, {
       esc: board.esc
     });
 
-    return result;
+    try {
+      await board.msp.set4WayIf();
+
+      const interfaceResult =
+        await board.fourWay.initializeInterface();
+
+      board.esc.interfaceReady = true;
+      board.esc.interface = interfaceResult;
+
+      this.emit("esc-interface-ready", board, {
+        esc: board.esc
+      });
+
+      const scan = await board.fourWay.scanEscs(
+        MAX_ESC_CHANNELS
+      );
+
+      board.esc.scanning = false;
+      board.esc.total = scan.total;
+      board.esc.detected = scan.detected;
+      board.esc.failed = scan.failed;
+
+      board.esc.escs = scan.escs.map(item => {
+        const info = item.deviceInfo
+          ? board.fourWay.constructor.decodeDeviceInfo
+          : null;
+
+        return {
+          index: item.index,
+          motor: item.motor,
+          detected: item.detected,
+          deviceInfo: item.deviceInfo,
+          error: item.error,
+          identity: null
+        };
+      });
+
+      board.esc.scanCompleted = true;
+
+      this.emit("esc-scan-completed", board, {
+        esc: board.esc
+      });
+
+      return board.esc;
+    } catch (error) {
+      board.esc.scanning = false;
+      board.esc.error = error.message;
+
+      this.emit("esc-scan-error", board, {
+        message: error.message,
+        esc: board.esc
+      });
+
+      throw error;
+    }
   }
 
   requireConnected(id) {
