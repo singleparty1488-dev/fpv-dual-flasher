@@ -49,18 +49,26 @@ export function crc16Xmodem(data) {
 
   return crc;
 }
+
 export function decodeDeviceInfo(deviceInfo) {
   if (
     !Array.isArray(deviceInfo) ||
     deviceInfo.length !== 4 ||
     deviceInfo.some(
-      byte => !Number.isInteger(byte) || byte < 0 || byte > 255
+      byte =>
+        !Number.isInteger(byte) ||
+        byte < 0 ||
+        byte > 255
     )
   ) {
     throw new Error("Некорректные данные DeviceInfo.");
   }
 
-  const bytes = deviceInfo;
+  const bytes = [...deviceInfo];
+
+  // Device signature: high byte first.
+  const deviceId = (bytes[0] << 8) | bytes[1];
+
   const interfaceModes = {
     0: "C2",
     1: "Silicon Labs Bootloader",
@@ -69,40 +77,57 @@ export function decodeDeviceInfo(deviceInfo) {
     4: "ARM Bootloader"
   };
 
-  const interfaceModeName =
-    interfaceModes[bytes[3]] || "Неизвестный режим";
-  const deviceId = bytes[0] | (bytes[1] << 8);
+  const atmelDevices = {
+    0x9307: "ATmega8",
+    0x930A: "ATmega88",
+    0x930F: "ATmega168",
+    0x940B: "ATmega32"
+  };
 
   let mcuFamily = "Неизвестный MCU";
-  let controllerFamily = "Не определено";
+  let mcuModel = null;
 
-  const atmelIds = [0x9307, 0x930A, 0x930F, 0x940B];
-
-  if (atmelIds.includes(deviceId)) {
+  if (atmelDevices[deviceId]) {
     mcuFamily = "Atmel AVR";
-    controllerFamily = "Atmel-совместимый ESC";
-  } else if (deviceId > 0xE800 && deviceId < 0xF900) {
-    mcuFamily = "Silicon Labs";
-    controllerFamily = "BLHeli-совместимый ESC";
+    mcuModel = atmelDevices[deviceId];
   } else if (
-    bytes[0] === 0x06 &&
-    bytes[1] > 0x00 &&
-    bytes[1] < 0x90
+    deviceId >= 0xF000 &&
+    deviceId <= 0xFFFF
   ) {
-    mcuFamily = "ARM";
-    controllerFamily = "BLHeli_32-совместимый ESC";
+    mcuFamily = "Silicon Labs";
+    
+    if (deviceId === 0xF330) {
+      mcuModel = "C8051F330";
+    }
   }
 
   return {
-    deviceId: "0x" + deviceId.toString(16).toUpperCase().padStart(4, "0"),
+    deviceId:
+      "0x" +
+      deviceId.toString(16).toUpperCase().padStart(4, "0"),
+
+    deviceSignature: [bytes[0], bytes[1]],
+
     mcuFamily,
-    controllerFamily,
+    mcuModel,
+
+    controllerFamily: "Не определено",
+
     interfaceMode: bytes[3],
-    interfaceModeName,
-    raw: bytes.map(
-      byte => byte.toString(16).toUpperCase().padStart(2, "0")
-    ).join(" ")
+
+    interfaceModeName:
+      interfaceModes[bytes[3]] || "Неизвестный режим",
+
+    bootMessage: bytes[2],
+
+    raw: bytes
+      .map(byte =>
+        byte.toString(16).toUpperCase().padStart(2, "0")
+      )
+      .join(" ")
   };
+}
+
 }
 export default class FourWay {
   constructor(serial, options = {}) {
