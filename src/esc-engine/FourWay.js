@@ -66,8 +66,10 @@ export function decodeDeviceInfo(deviceInfo) {
 
   const bytes = [...deviceInfo];
 
-  // Device signature: high byte first.
-  const deviceId = (bytes[0] << 8) | bytes[1];
+  // Сохраняем исходный порядок байтов.
+  // Точную интерпретацию сигнатуры нужно подтвердить
+  // по данным реального ESC и спецификации протокола.
+  const deviceId = bytes[0] | (bytes[1] << 8);
 
   const interfaceModes = {
     0: "C2",
@@ -77,28 +79,19 @@ export function decodeDeviceInfo(deviceInfo) {
     4: "ARM Bootloader"
   };
 
-  const atmelDevices = {
-    0x9307: "ATmega8",
-    0x930A: "ATmega88",
-    0x930F: "ATmega168",
-    0x940B: "ATmega32"
-  };
+  const knownAtmelIds = [
+    0x9307,
+    0x930A,
+    0x930F,
+    0x940B
+  ];
 
   let mcuFamily = "Неизвестный MCU";
-  let mcuModel = null;
+  let controllerFamily = "Не определено";
 
-  if (atmelDevices[deviceId]) {
+  if (knownAtmelIds.includes(deviceId)) {
     mcuFamily = "Atmel AVR";
-    mcuModel = atmelDevices[deviceId];
-  } else if (
-    deviceId >= 0xF000 &&
-    deviceId <= 0xFFFF
-  ) {
-    mcuFamily = "Silicon Labs";
-    
-    if (deviceId === 0xF330) {
-      mcuModel = "C8051F330";
-    }
+    controllerFamily = "Atmel-совместимый ESC";
   }
 
   return {
@@ -106,19 +99,12 @@ export function decodeDeviceInfo(deviceInfo) {
       "0x" +
       deviceId.toString(16).toUpperCase().padStart(4, "0"),
 
-    deviceSignature: [bytes[0], bytes[1]],
-
     mcuFamily,
-    mcuModel,
-
-    controllerFamily: "Не определено",
+    controllerFamily,
 
     interfaceMode: bytes[3],
-
     interfaceModeName:
       interfaceModes[bytes[3]] || "Неизвестный режим",
-
-    bootMessage: bytes[2],
 
     raw: bytes
       .map(byte =>
@@ -128,7 +114,6 @@ export function decodeDeviceInfo(deviceInfo) {
   };
 }
 
-}
 export default class FourWay {
   constructor(serial, options = {}) {
     if (typeof serial !== "function") {
@@ -160,16 +145,24 @@ export default class FourWay {
     const payload = Array.from(params);
 
     if (payload.length < 1 || payload.length > 256) {
-      throw new Error("Размер параметров должен быть от 1 до 256 байт.");
+      throw new Error(
+        "Размер параметров должен быть от 1 до 256 байт."
+      );
     }
 
     for (const byte of payload) {
-      if (!Number.isInteger(byte) || byte < 0 || byte > 255) {
+      if (
+        !Number.isInteger(byte) ||
+        byte < 0 ||
+        byte > 255
+      ) {
         throw new Error("Некорректный байт параметров 4-Way.");
       }
     }
 
-    const length = payload.length === 256 ? 0 : payload.length;
+    const length =
+      payload.length === 256 ? 0 : payload.length;
+
     const frame = new Uint8Array(7 + payload.length);
 
     frame[0] = FOUR_WAY.LOCAL_ESCAPE;
@@ -180,7 +173,9 @@ export default class FourWay {
 
     frame.set(payload, 5);
 
-    const crc = crc16Xmodem(frame.subarray(0, frame.length - 2));
+    const crc = crc16Xmodem(
+      frame.subarray(0, frame.length - 2)
+    );
 
     frame[frame.length - 2] = (crc >> 8) & 0xFF;
     frame[frame.length - 1] = crc & 0xFF;
@@ -207,7 +202,10 @@ export default class FourWay {
     }
 
     const command = bytes[start + 1];
-    const address = (bytes[start + 2] << 8) | bytes[start + 3];
+
+    const address =
+      (bytes[start + 2] << 8) | bytes[start + 3];
+
     const lengthByte = bytes[start + 4];
     const length = lengthByte === 0 ? 256 : lengthByte;
 
@@ -222,10 +220,15 @@ export default class FourWay {
     }
 
     if (address !== expectedAddress) {
-      throw new Error("Адрес ответа 4-Way не совпадает с запросом.");
+      throw new Error(
+        "Адрес ответа 4-Way не совпадает с запросом."
+      );
     }
 
-    const frame = bytes.slice(start, start + totalLength);
+    const frame = bytes.slice(
+      start,
+      start + totalLength
+    );
 
     const receivedCrc =
       (frame[totalLength - 2] << 8) |
@@ -236,7 +239,9 @@ export default class FourWay {
     );
 
     if (receivedCrc !== calculatedCrc) {
-      throw new Error("Ошибка контрольной суммы CRC16 4-Way.");
+      throw new Error(
+        "Ошибка контрольной суммы CRC16 4-Way."
+      );
     }
 
     const params = frame.slice(5, 5 + length);
@@ -249,18 +254,36 @@ export default class FourWay {
       );
     }
 
-    return { command, address, params, ack };
+    return {
+      command,
+      address,
+      params,
+      ack
+    };
   }
 
-  async command(command, address = 0, params = [0], timeout = this.timeout) {
-    const frame = this.encode(command, address, params);
+  async command(
+    command,
+    address = 0,
+    params = [0],
+    timeout = this.timeout
+  ) {
+    const frame = this.encode(
+      command,
+      address,
+      params
+    );
 
     return this.serial(
       frame.buffer,
       (incoming, resolve, reject) => {
         try {
           resolve(
-            this.parseResponse(incoming, command, address)
+            this.parseResponse(
+              incoming,
+              command,
+              address
+            )
           );
         } catch (error) {
           reject(error);
@@ -272,7 +295,6 @@ export default class FourWay {
 
   async testAlive() {
     await this.command(FOUR_WAY.INTERFACE_TEST_ALIVE);
-
     return { alive: true };
   }
 
@@ -282,7 +304,9 @@ export default class FourWay {
     );
 
     if (response.params.length !== 1) {
-      throw new Error("Некорректная версия протокола 4-Way.");
+      throw new Error(
+        "Некорректная версия протокола 4-Way."
+      );
     }
 
     this.protocolVersion = response.params[0];
@@ -294,7 +318,9 @@ export default class FourWay {
       FOUR_WAY.INTERFACE_GET_NAME
     );
 
-    this.interfaceName = new TextDecoder().decode(response.params);
+    this.interfaceName =
+      new TextDecoder().decode(response.params);
+
     return this.interfaceName;
   }
 
@@ -309,16 +335,23 @@ export default class FourWay {
       );
     }
 
-    this.interfaceVersion = Array.from(response.params);
+    this.interfaceVersion =
+      Array.from(response.params);
+
     return this.interfaceVersion;
   }
 
   async initializeInterface() {
     await this.testAlive();
 
-    const protocolVersion = await this.getProtocolVersion();
-    const interfaceName = await this.getInterfaceName();
-    const interfaceVersion = await this.getInterfaceVersion();
+    const protocolVersion =
+      await this.getProtocolVersion();
+
+    const interfaceName =
+      await this.getInterfaceName();
+
+    const interfaceVersion =
+      await this.getInterfaceVersion();
 
     this.interfaceReady = true;
 
@@ -336,7 +369,9 @@ export default class FourWay {
       escIndex < 0 ||
       escIndex > 7
     ) {
-      throw new Error("Номер ESC должен быть от 0 до 7.");
+      throw new Error(
+        "Номер ESC должен быть от 0 до 7."
+      );
     }
 
     this.initialized = false;
@@ -356,10 +391,14 @@ export default class FourWay {
     );
 
     if (response.params.length !== 4) {
-      throw new Error("Некорректная информация от ESC.");
+      throw new Error(
+        "Некорректная информация от ESC."
+      );
     }
 
-    this.deviceInfo = Array.from(response.params);
+    this.deviceInfo =
+      Array.from(response.params);
+
     this.escIndex = escIndex;
     this.initialized = true;
 
@@ -370,9 +409,12 @@ export default class FourWay {
       deviceInfo: this.deviceInfo
     };
   }
+
   async scanEscs(count) {
     if (!this.interfaceReady) {
-      throw new Error("Сначала необходимо инициализировать 4-Way интерфейс.");
+      throw new Error(
+        "Сначала необходимо инициализировать 4-Way интерфейс."
+      );
     }
 
     if (
@@ -380,7 +422,9 @@ export default class FourWay {
       count < 0 ||
       count > 8
     ) {
-      throw new Error("Некорректное количество ESC.");
+      throw new Error(
+        "Некорректное количество ESC."
+      );
     }
 
     const results = [];
@@ -396,7 +440,6 @@ export default class FourWay {
           deviceInfo: result.deviceInfo,
           error: null
         });
-
       } catch (error) {
         results.push({
           index,
@@ -414,14 +457,21 @@ export default class FourWay {
 
     return {
       total: count,
-      detected: results.filter(item => item.detected).length,
-      failed: results.filter(item => !item.detected).length,
+      detected: results.filter(
+        item => item.detected
+      ).length,
+      failed: results.filter(
+        item => !item.detected
+      ).length,
       escs: results
     };
   }
+
   ensureInitialized() {
     if (!this.initialized) {
-      throw new Error("Сначала необходимо инициализировать ESC.");
+      throw new Error(
+        "Сначала необходимо инициализировать ESC."
+      );
     }
   }
 
@@ -433,7 +483,9 @@ export default class FourWay {
       length < 1 ||
       length > 256
     ) {
-      throw new Error("Длина чтения должна быть от 1 до 256 байт.");
+      throw new Error(
+        "Длина чтения должна быть от 1 до 256 байт."
+      );
     }
 
     if (
@@ -444,7 +496,8 @@ export default class FourWay {
       throw new Error("Некорректный адрес Flash.");
     }
 
-    const lengthByte = length === 256 ? 0 : length;
+    const lengthByte =
+      length === 256 ? 0 : length;
 
     const response = await this.command(
       FOUR_WAY.DEVICE_READ,
@@ -453,7 +506,9 @@ export default class FourWay {
     );
 
     if (response.params.length !== length) {
-      throw new Error("Получен неполный ответ при чтении Flash.");
+      throw new Error(
+        "Получен неполный ответ при чтении Flash."
+      );
     }
 
     return response.params;
@@ -467,7 +522,9 @@ export default class FourWay {
       length < 1 ||
       length > 256
     ) {
-      throw new Error("Длина чтения должна быть от 1 до 256 байт.");
+      throw new Error(
+        "Длина чтения должна быть от 1 до 256 байт."
+      );
     }
 
     if (
@@ -478,7 +535,8 @@ export default class FourWay {
       throw new Error("Некорректный адрес EEPROM.");
     }
 
-    const lengthByte = length === 256 ? 0 : length;
+    const lengthByte =
+      length === 256 ? 0 : length;
 
     const response = await this.command(
       FOUR_WAY.DEVICE_READ_EEPROM,
@@ -487,16 +545,23 @@ export default class FourWay {
     );
 
     if (response.params.length !== length) {
-      throw new Error("Получен неполный ответ EEPROM.");
+      throw new Error(
+        "Получен неполный ответ EEPROM."
+      );
     }
 
     return response.params;
   }
+
   async readMemoryRange(readMethod, address, length) {
     this.ensureInitialized();
 
-    if (!["readFlash", "readEeprom"].includes(readMethod)) {
-      throw new Error("Неизвестный тип памяти ESC.");
+    if (
+      !["readFlash", "readEeprom"].includes(readMethod)
+    ) {
+      throw new Error(
+        "Неизвестный тип памяти ESC."
+      );
     }
 
     if (
@@ -507,13 +572,22 @@ export default class FourWay {
       address + length > 0x10000 ||
       length > 4096
     ) {
-      throw new Error("Некорректный диапазон чтения памяти ESC.");
+      throw new Error(
+        "Некорректный диапазон чтения памяти ESC."
+      );
     }
 
     const result = [];
 
-    for (let offset = 0; offset < length; offset += 256) {
-      const chunkLength = Math.min(256, length - offset);
+    for (
+      let offset = 0;
+      offset < length;
+      offset += 256
+    ) {
+      const chunkLength = Math.min(
+        256,
+        length - offset
+      );
 
       const chunk = await this[readMethod](
         address + offset,
@@ -527,13 +601,21 @@ export default class FourWay {
   }
 
   async readFlashRange(address, length) {
-    return this.readMemoryRange("readFlash", address, length);
+    return this.readMemoryRange(
+      "readFlash",
+      address,
+      length
+    );
   }
 
   async readEepromRange(address, length) {
-    return this.readMemoryRange("readEeprom", address, length);
+    return this.readMemoryRange(
+      "readEeprom",
+      address,
+      length
+    );
   }
-  
+
   async exitInterface() {
     const result = await this.command(
       FOUR_WAY.INTERFACE_EXIT
