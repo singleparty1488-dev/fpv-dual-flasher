@@ -50,6 +50,7 @@ export function crc16Xmodem(data) {
   return crc;
 }
 
+
 export function decodeDeviceInfo(deviceInfo) {
   if (
     !Array.isArray(deviceInfo) ||
@@ -66,18 +67,19 @@ export function decodeDeviceInfo(deviceInfo) {
 
   const bytes = [...deviceInfo];
 
-  // Сохраняем исходный порядок байтов.
-  // Точную интерпретацию сигнатуры нужно подтвердить
-  // по данным реального ESC и спецификации протокола.
   const deviceId = bytes[0] | (bytes[1] << 8);
 
   const interfaceModes = {
-    0: "C2",
-    1: "Silicon Labs Bootloader",
+    0: "SiLabs C2",
+    1: "SiLabs Bootloader",
     2: "Atmel Bootloader",
-    3: "SK Bootloader",
+    3: "Atmel SK Bootloader",
     4: "ARM Bootloader"
   };
+
+  let mcuFamily = "Неизвестный MCU";
+  let controllerFamily = "Не определено";
+  let confidence = "unknown";
 
   const knownAtmelIds = [
     0x9307,
@@ -86,12 +88,37 @@ export function decodeDeviceInfo(deviceInfo) {
     0x940B
   ];
 
-  let mcuFamily = "Неизвестный MCU";
-  let controllerFamily = "Не определено";
+  const knownSilabsIds = [
+    0xF310,
+    0xF330,
+    0xF410,
+    0xF390,
+    0xF850,
+    0xE8B1,
+    0xE8B2
+  ];
 
   if (knownAtmelIds.includes(deviceId)) {
     mcuFamily = "Atmel AVR";
-    controllerFamily = "Atmel-совместимый ESC";
+    controllerFamily = "Atmel";
+    confidence = "signature_match";
+
+  } else if (
+    knownSilabsIds.includes(deviceId) ||
+    (deviceId > 0xE800 && deviceId < 0xF900)
+  ) {
+    mcuFamily = "Silicon Labs 8051";
+    controllerFamily = "SiLabs";
+    confidence = "signature_match";
+
+  } else if (
+    bytes[0] === 0x06 &&
+    bytes[1] > 0x00 &&
+    bytes[1] < 0x90
+  ) {
+    mcuFamily = "ARM";
+    controllerFamily = "ARM-compatible ESC";
+    confidence = "signature_match";
   }
 
   return {
@@ -101,6 +128,9 @@ export function decodeDeviceInfo(deviceInfo) {
 
     mcuFamily,
     controllerFamily,
+    confidence,
+
+    bootloaderMarker: bytes[2],
 
     interfaceMode: bytes[3],
     interfaceModeName:
@@ -113,6 +143,7 @@ export function decodeDeviceInfo(deviceInfo) {
       .join(" ")
   };
 }
+
 
 export default class FourWay {
   constructor(serial, options = {}) {
