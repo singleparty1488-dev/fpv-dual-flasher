@@ -161,10 +161,13 @@ for (let id = 1; id <= 4; id++) {
         const boardId = fc.boardIdentifier || "не определён";
         const revision = fc.boardVersion ?? "неизвестна";
 
-        const hardwareProfile = getFcHardwareProfile(
-          boardId,
-          fc.boardVersion
-        );
+        const hardwareProfile = getFcHardwareProfile({
+  ...fc,
+  ...fc.identity,
+  boardIdentifier: fc.boardIdentifier,
+  boardVersion: fc.boardVersion,
+  mcu: fc.mcuFamily || fc.identity?.mcuFamily
+});
 const diagnostic = diagnoseFC(fc, hardwareProfile);
         const modelEl = $("fcBoardModel" + id);
         const boardEl = $("fcBoardIdentifier" + id);
