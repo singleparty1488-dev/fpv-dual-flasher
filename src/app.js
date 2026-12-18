@@ -227,18 +227,18 @@ try {
   const esc = await boardManager.detectESC(id);
 
   const escLines = esc.escs.map(item => {
-    if (!item.detected) {
-      return "M" + (item.motor + 1) + ": нет ответа";
-    }
+  if (!item.detected) {
+    return "M" + item.motor + ": нет ответа";
+  }
 
-    const decoded = item.decodedInfo;
+  const decoded = item.decodedInfo;
 
-    return decoded
-      ? "M" + (item.motor + 1) +
-        ": " + decoded.mcuFamily +
-        " · Device ID " + decoded.deviceId
-      : "M" + (item.motor + 1) + ": отвечает, MCU не определён";
-  });
+  return decoded
+    ? "M" + item.motor +
+      ": " + decoded.mcuFamily +
+      " · Device ID " + decoded.deviceId
+    : "M" + item.motor + ": отвечает, MCU не определён";
+});
 
   const escSummary =
     "ESC: " + esc.detected + " из " + esc.total +
