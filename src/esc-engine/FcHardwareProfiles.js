@@ -1,93 +1,158 @@
 
-"use strict";
+const MCU_DATABASE = [
+  {
+    family: "STM32F405",
+    manufacturer: "STMicroelectronics",
+    aliases: ["STM32F405", "STM32F40X", "F405"]
+  },
+  {
+    family: "STM32F722",
+    manufacturer: "STMicroelectronics",
+    aliases: ["STM32F722", "F722"]
+  },
+  {
+    family: "STM32F745",
+    manufacturer: "STMicroelectronics",
+    aliases: ["STM32F745", "F745"]
+  },
+  {
+    family: "STM32H743",
+    manufacturer: "STMicroelectronics",
+    aliases: ["STM32H743", "H743"]
+  },
+  {
+    family: "AT32F435",
+    manufacturer: "Artery",
+    aliases: ["AT32F435", "AT32F43X", "F435"]
+  },
+  {
+    family: "AT32F437",
+    manufacturer: "Artery",
+    aliases: ["AT32F437", "AT32F43X", "F437"]
+  },
+  {
+    family: "AT32F403",
+    manufacturer: "Artery",
+    aliases: ["AT32F403", "AT32F40X"]
+  }
+];
 
-/*
- * Общая политика аппаратной диагностики FPV Dual Flasher.
- * Один профиль требований используется KIT 1–4.
- *
- * Точные Board ID и ревизии будут добавлены
- * после получения данных реального FC.
- */
+export function normalizeHardwareText(value) {
+  if (value === null || value === undefined) return "";
 
-const COMMON_FC_PROFILE = {
-  profileId: "FPV_COMMON_FC",
-
-  name: "Общий профиль FPV",
-
-  expectedSensors: [
-    "gyro",
-    "accelerometer",
-    "barometer"
-  ],
-
-  requiredSensors: [
-    "gyro",
-    "accelerometer",
-    "barometer"
-  ],
-
-  requireBoardRevision: true,
-  requireSensorVerification: true,
-
-  allowUnknownBoard: false,
-  allowMissingSensors: false
-};
+  return String(value)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, "");
+}
 
 export function normalizeBoardIdentifier(value) {
-  return String(value || "")
-    .trim()
-    .toUpperCase();
+  return normalizeHardwareText(value).slice(0, 32);
 }
 
-function normalizeBoardVersion(value) {
-  if (
-    value === null ||
-    value === undefined ||
-    String(value).trim() === ""
-  ) {
-    return null;
+export function detectMcuFromText(...values) {
+  const text = values
+    .map(normalizeHardwareText)
+    .filter(Boolean)
+    .join(" ");
+
+  if (!text) return null;
+
+  for (const entry of MCU_DATABASE) {
+    if (entry.aliases.some(alias => text.includes(alias))) {
+      return {
+        family: entry.family,
+        manufacturer: entry.manufacturer,
+        confidence: "text_match"
+      };
+    }
   }
 
-  const version = Number(value);
-
-  return Number.isFinite(version) ? version : null;
-}
-
-/*
- * Пока точные идентификаторы плат не подтверждены,
- * функция намеренно не разрешает подбор профиля.
- */
-export function getFcHardwareProfile(
-  boardIdentifier,
-  boardVersion
-) {
-  const identifier =
-    normalizeBoardIdentifier(boardIdentifier);
-
-  const revision =
-    normalizeBoardVersion(boardVersion);
-
-  if (!identifier || revision === null) {
-    return null;
-  }
-
-  return null;
-}
-
-export function getCommonFcRequirements() {
   return {
-    ...COMMON_FC_PROFILE,
-    expectedSensors: [
-      ...COMMON_FC_PROFILE.expectedSensors
-    ],
-    requiredSensors: [
-      ...COMMON_FC_PROFILE.requiredSensors
-    ]
+    family: "UNKNOWN",
+    manufacturer: "UNKNOWN",
+    confidence: "unknown"
   };
 }
 
-export function listFcHardwareProfiles() {
-  return [
-    getCommonFcRequirements()
-  ];
+export function getFcHardwareProfile(info = {}) {
+  const boardIdentifier = normalizeBoardIdentifier(
+    info.boardIdentifier ??
+    info.boardId ??
+    info.board_id ??
+    ""
+  );
+
+  const mcu = detectMcuFromText(
+    info.mcu,
+    info.mcuType,
+    info.chip,
+    info.processor,
+    info.bootloader,
+    info.buildInfo
+  );
+
+  return {
+    boardIdentifier,
+    boardVersion: Number(
+      info.boardVersion ??
+      info.boardRevision ??
+      info.hardwareRevision ??
+      0
+    ),
+    manufacturer: info.manufacturer || mcu?.manufacturer || "UNKNOWN",
+    mcuFamily: mcu?.family || "UNKNOWN",
+    detected: Boolean(boardIdentifier || mcu?.family !== "UNKNOWN"),
+    confidence: mcu?.confidence || "unknown",
+    supported: false,
+    capabilities: {
+      msp: true,
+      bootloader: false,
+      escPassthrough: false,
+      firmwareFlash: false
+    }
+  };
 }
+
+export function buildFcHardwareIdentity(info = {}) {
+  const profile = getFcHardwareProfile(info);
+
+  return {
+    ...profile,
+    model: info.model || info.boardName || "UNKNOWN",
+    apiVersion: info.apiVersion || info.api || null,
+    firmwareVariant: info.variant || null,
+    firmwareVersion: info.version || null,
+    usbVendorId: info.usbVendorId || null,
+    usbProductId: info.usbProductId || null,
+    hardwareRevision: info.hardwareRevision || null,
+    mcuId: info.mcuId || null,
+    raw: { ...info }
+  };
+}
+
+export function isKnownMcu(info = {}) {
+  const mcu = detectMcuFromText(
+    info.mcu,
+    info.mcuType,
+    info.chip,
+    info.processor,
+    info.bootloader
+  );
+
+  return Boolean(mcu && mcu.family !== "UNKNOWN");
+}
+
+export function getSupportedMcuFamilies() {
+  return [...new Set(MCU_DATABASE.map(item => item.family))];
+}
+
+export default {
+  normalizeHardwareText,
+  normalizeBoardIdentifier,
+  detectMcuFromText,
+  getFcHardwareProfile,
+  buildFcHardwareIdentity,
+  isKnownMcu,
+  getSupportedMcuFamilies
+};
