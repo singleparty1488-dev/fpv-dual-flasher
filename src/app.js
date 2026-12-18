@@ -218,7 +218,53 @@ if (permissionEl) {
       diagnostic.errors.join(" ");
 }
 
-        log("KIT " + id + ": FC обнаружен.");
+        log("KIT " + id + ": FC обнаружен. Начинаю проверку ESC через тот же USB-порт.");
+
+try {
+  const esc = await boardManager.detectESC(id);
+
+  const escLines = esc.escs.map(item => {
+    if (!item.detected) {
+      return "M" + (item.motor + 1) + ": нет ответа";
+    }
+
+    const decoded = item.decodedInfo;
+
+    return decoded
+      ? "M" + (item.motor + 1) +
+        ": " + decoded.mcuFamily +
+        " · Device ID " + decoded.deviceId
+      : "M" + (item.motor + 1) + ": отвечает, MCU не определён";
+  });
+
+  const escSummary =
+    "ESC: " + esc.detected + " из " + esc.total +
+    " · " + escLines.join(" | ");
+
+  updateKitCard(
+    id,
+    esc.detected > 0
+      ? "FC обнаружен · ESC проверены"
+      : "FC обнаружен · ESC не найдены",
+    "FC: " + (fc.boardIdentifier || "не определён") +
+    " · MCU FC: " + (fc.identity?.mcuFamily || "не определён") +
+    " · " + escSummary
+  );
+
+  log("KIT " + id + ": ESC обнаружено " +
+    esc.detected + " из " + esc.total + ".");
+
+} catch (escError) {
+  updateKitCard(
+    id,
+    "FC обнаружен · ошибка ESC",
+    "FC: " + (fc.boardIdentifier || "не определён") +
+    " · ESC: " + escError.message
+  );
+
+  log("KIT " + id + ": ошибка обнаружения ESC: " +
+    escError.message);
+}
 
       } catch (error) {
         updateKitCard(
