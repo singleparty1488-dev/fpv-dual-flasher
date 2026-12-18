@@ -2,6 +2,7 @@
 import SerialTransport from "./SerialTransport.js";
 import Msp from "./Msp.js";
 import FourWay from "./FourWay.js";
+import { buildFcHardwareIdentity } from "./FcHardwareProfiles.js";
 
 const MAX_BOARDS = 4;
 const DEFAULT_BAUD_RATE = 115200;
@@ -36,13 +37,12 @@ export default class BoardManager {
     }
 
     this.listeners.add(callback);
-
     return () => this.listeners.delete(callback);
   }
 
   createSlot(id) {
     if (!Number.isInteger(id) || id < 1 || id > this.maxBoards) {
-      throw new Error("Номер комплекта должен быть от 1 до 4.");
+      throw new Error("Некорректный номер комплекта.");
     }
 
     if (!this.boards.has(id)) {
@@ -58,6 +58,7 @@ export default class BoardManager {
         fourWay: null,
         fc: null,
         esc: null,
+        identity: null,
         error: null
       });
     }
@@ -80,6 +81,7 @@ export default class BoardManager {
           status: "empty",
           fc: null,
           esc: null,
+          identity: null,
           error: null
         };
       }
@@ -105,9 +107,7 @@ export default class BoardManager {
 
     for (const other of this.boards.values()) {
       if (other.id !== id && other.port === port) {
-        throw new Error(
-          "Этот USB-порт уже назначен другому комплекту."
-        );
+        throw new Error("USB-порт уже назначен другому комплекту.");
       }
     }
 
@@ -127,9 +127,7 @@ export default class BoardManager {
       }
 
       if (!port.readable || !port.writable) {
-        throw new Error(
-          "USB-порт не открыл потоки чтения и записи."
-        );
+        throw new Error("USB-порт не открыл потоки чтения и записи.");
       }
 
       board.writer = port.writable.getWriter();
@@ -157,7 +155,6 @@ export default class BoardManager {
       return board;
     } catch (error) {
       board.error = error.message;
-      board.status = "error";
 
       await this.disconnect(id, {
         preserveError: true
@@ -200,9 +197,6 @@ export default class BoardManager {
     }
   }
 
-  
-  
-  
   async identifyFC(id) {
     const board = this.requireConnected(id);
 
@@ -213,16 +207,24 @@ export default class BoardManager {
     const status = await board.msp.getStatus();
 
     if (!api || !variant || !version || !boardInfo || !status) {
-      throw new Error("FC вернул неполные данные идентификации.");
+      throw new Error(
+        "FC вернул неполные данные идентификации."
+      );
     }
 
     if (typeof status.activeSensors !== "number") {
-      throw new Error("FC не предоставил корректные флаги MSP_STATUS.");
+      throw new Error(
+        "FC не предоставил корректные флаги MSP_STATUS."
+      );
     }
-const activeSensors = status.activeSensors;
+
+    const activeSensors = status.activeSensors;
     const sensorQueryErrors = [];
 
     let rawImu = null;
+    let sensorConfig = null;
+    let activeSensorConfig = null;
+    let activeGyroSensors = null;
 
     try {
       rawImu = await board.msp.getRawImu();
@@ -231,11 +233,6 @@ const activeSensors = status.activeSensors;
         "MSP_RAW_IMU: " + error.message
       );
     }
-    let sensorConfig = null;
-    let activeSensorConfig = null;
-    let activeGyroSensors = null;
-
-    
 
     try {
       sensorConfig = await board.msp.getSensorConfig();
@@ -276,13 +273,27 @@ const activeSensors = status.activeSensors;
       }
     }
 
-    // Это только флаги активности MSP,
-    // а не подтверждение физической исправности датчиков.
     const sensorFlags = {
       accelerometer: Boolean(activeSensors & (1 << 0)),
       barometer: Boolean(activeSensors & (1 << 1)),
       gyro: Boolean(activeSensors & (1 << 5))
     };
+
+    const hardwareIdentity = buildFcHardwareIdentity({
+      ...boardInfo,
+
+      boardIdentifier: boardInfo.boardIdentifier || "",
+      boardVersion: boardInfo.boardVersion ?? null,
+
+      apiVersion,
+      variant,
+      version,
+
+      mcu: boardInfo.mcu || boardInfo.mcuType,
+      model: boardInfo.model || boardInfo.boardName
+    });
+
+    board.identity = hardwareIdentity;
 
     board.fc = {
       api,
@@ -292,14 +303,20 @@ const activeSensors = status.activeSensors;
       boardIdentifier: boardInfo.boardIdentifier || "",
       boardVersion: boardInfo.boardVersion ?? null,
 
+      identity: hardwareIdentity,
+
+      manufacturer: hardwareIdentity.manufacturer,
+      mcuFamily: hardwareIdentity.mcuFamily,
+      model: hardwareIdentity.model,
+
       sensors: activeSensors,
       sensorFlags,
 
       rawImu,
-sensorConfig,
-activeSensorConfig,
-activeGyroSensors,
-sensorQueryErrors,
+      sensorConfig,
+      activeSensorConfig,
+      activeGyroSensors,
+      sensorQueryErrors,
 
       i2cError: status.i2cError,
 
@@ -312,20 +329,24 @@ sensorQueryErrors,
     };
 
     this.emit("fc-detected", board, {
-      fc: board.fc
+      fc: board.fc,
+      identity: hardwareIdentity
+    });
+
+    this.emit("fc-identity-updated", board, {
+      identity: hardwareIdentity
     });
 
     return board.fc;
   }
-
-
 
   async detectESC(id) {
     const board = this.requireConnected(id);
 
     await board.msp.set4WayIf();
 
-    const result = await board.fourWay.initializeInterface();
+    const result =
+      await board.fourWay.initializeInterface();
 
     board.esc = {
       interfaceReady: true,
@@ -388,13 +409,7 @@ sensorQueryErrors,
       } catch (_) {}
     }
 
-    if (
-      board.port &&
-      board.port.readable === null &&
-      board.port.writable === null
-    ) {
-      // Порт уже закрыт браузером.
-    } else if (board.port) {
+    if (board.port) {
       try {
         await board.port.close();
       } catch (_) {}
@@ -409,6 +424,7 @@ sensorQueryErrors,
     board.fourWay = null;
     board.fc = null;
     board.esc = null;
+    board.identity = null;
 
     board.status = options.preserveError
       ? "error"
